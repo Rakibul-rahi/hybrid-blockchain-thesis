@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — Hybrid Blockchain</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --bg:#050810; --surface:#0c1020; --surface2:#111827; --border:#1e2d4a; --blue:#1d6ef5; --blue-glow:#1d6ef540; --cyan:#00d4ff; --green:#00ff88; --text:#e8edf5; --muted:#5a6a85; --mono:'Space Mono',monospace; --sans:'Syne',sans-serif; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--bg); color:var(--text); font-family:var(--sans); min-height:100vh; display:flex; align-items:center; justify-content:center; }
+body::before { content:''; position:fixed; inset:0; background-image:linear-gradient(rgba(29,110,245,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(29,110,245,0.04) 1px,transparent 1px); background-size:40px 40px; pointer-events:none; }
+.box { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:40px; width:100%; max-width:420px; position:relative; z-index:1; }
+.logo { text-align:center; margin-bottom:32px; }
+.logo-title { font-size:18px; font-weight:800; color:var(--cyan); letter-spacing:0.1em; text-transform:uppercase; }
+.logo-sub { font-size:11px; color:var(--muted); font-family:var(--mono); margin-top:4px; }
+.form-group { margin-bottom:16px; }
+label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); font-family:var(--mono); margin-bottom:6px; }
+input { width:100%; background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:11px 14px; border-radius:8px; font-family:var(--mono); font-size:13px; outline:none; transition:border-color 0.2s; }
+input:focus { border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-glow); }
+.btn { width:100%; padding:14px; background:var(--blue); border:none; border-radius:8px; color:#fff; font-family:var(--sans); font-size:14px; font-weight:700; cursor:pointer; transition:all 0.2s; margin-top:8px; }
+.btn:hover { background:#2a7aff; transform:translateY(-1px); box-shadow:0 8px 24px rgba(29,110,245,0.4); }
+.btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+.link { text-align:center; margin-top:20px; font-size:13px; color:var(--muted); }
+.link a { color:var(--cyan); text-decoration:none; }
+.error { background:rgba(255,71,87,0.1); border:1px solid rgba(255,71,87,0.3); color:#ff4757; padding:10px 14px; border-radius:8px; font-family:var(--mono); font-size:12px; margin-bottom:16px; display:none; }
+.spinner { display:inline-block; width:13px; height:13px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:spin 0.7s linear infinite; vertical-align:middle; margin-right:6px; }
+@keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo">
+    <div class="logo-title">Hybrid Blockchain</div>
+    <div class="logo-sub">AUST CSE Thesis — Secure File Transfer</div>
+  </div>
+  <div class="error" id="errorMsg"></div>
+  <div class="form-group">
+    <label>Email</label>
+    <input type="email" id="email" placeholder="your@email.com">
+  </div>
+  <div class="form-group">
+    <label>Password</label>
+    <input type="password" id="password" placeholder="••••••••" onkeydown="if(event.key==='Enter') login()">
+  </div>
+  <button class="btn" id="loginBtn" onclick="login()">Login</button>
+  <div class="link">New here? <a href="/register">Create account</a></div>
+</div>
+
+<script>
+async function login() {
+  const btn      = document.getElementById('loginBtn');
+  const errorMsg = document.getElementById('errorMsg');
+  const email    = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  if (!email || !password) {
+    showError('Please fill all fields');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Logging in...';
+  errorMsg.style.display = 'none';
+
+  try {
+    const res  = await fetch('/api/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email, password})
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      window.location.href = '/dashboard';
+    } else {
+      showError(data.error || 'Login failed');
+    }
+  } catch(e) {
+    showError('Connection error');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = 'Login';
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+</script>
+</body>
+</html>

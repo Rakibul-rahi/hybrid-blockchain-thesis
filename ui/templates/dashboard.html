@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Hybrid Blockchain</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050810;--surface:#0c1020;--surface2:#111827;--border:#1e2d4a;--blue:#1d6ef5;--blue-glow:#1d6ef540;--cyan:#00d4ff;--green:#00ff88;--yellow:#ffd900;--red:#ff4757;--purple:#a855f7;--text:#e8edf5;--muted:#5a6a85;--mono:'Space Mono',monospace;--sans:'Syne',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(29,110,245,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(29,110,245,0.04) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.container{max-width:1300px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
+header{border-bottom:1px solid var(--border);padding:12px 0;background:rgba(5,8,16,0.97);backdrop-filter:blur(12px);position:sticky;top:0;z-index:100}
+.header-inner{display:flex;align-items:center;justify-content:space-between}
+.logo-title{font-size:12px;font-weight:800;color:var(--cyan);letter-spacing:0.1em;text-transform:uppercase}
+.user-info{display:flex;align-items:center;gap:10px}
+.user-name{font-size:12px;font-weight:700}
+.wallet{font-family:var(--mono);font-size:9px;color:var(--muted)}
+.logout-btn{background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:4px 10px;border-radius:6px;font-family:var(--mono);font-size:9px;cursor:pointer;text-decoration:none;transition:all 0.2s}
+.logout-btn:hover{border-color:var(--red);color:var(--red)}
+.tabs{display:flex;gap:2px;padding:14px 0 0;border-bottom:1px solid var(--border);margin-bottom:18px;flex-wrap:wrap}
+.tab{padding:7px 15px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s;white-space:nowrap}
+.tab.active{color:var(--cyan);border-bottom-color:var(--cyan)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.full{grid-column:1/-1}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:11px;overflow:hidden}
+.card-head{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px;background:rgba(29,110,245,0.05)}
+.card-icon{font-size:13px}
+.card-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--cyan)}
+.card-body{padding:14px}
+.fg{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);font-family:var(--mono)}
+input,select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:6px;font-family:var(--mono);font-size:10px;outline:none;transition:border-color 0.2s}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-glow)}
+textarea{resize:vertical;min-height:55px;font-size:9px}
+select option{background:var(--surface2)}
+.file-wrap{position:relative}
+.file-wrap input[type="file"]{opacity:0;position:absolute;inset:0;cursor:pointer}
+.file-label{display:block;padding:7px 10px;background:var(--surface2);border:1px dashed var(--border);border-radius:6px;font-family:var(--mono);font-size:9px;color:var(--muted);text-align:center;cursor:pointer}
+.file-label:hover{border-color:var(--blue);color:var(--text)}
+.btn{width:100%;padding:10px;background:var(--blue);border:none;border-radius:7px;color:#fff;font-family:var(--sans);font-size:11px;font-weight:700;cursor:pointer;transition:all 0.2s;margin-top:5px}
+.btn:hover{background:#2a7aff;transform:translateY(-1px)}
+.btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+.steps{display:flex;flex-direction:column;gap:6px}
+.step{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:9px 11px;display:flex;gap:9px;opacity:0;transform:translateY(8px);transition:all 0.35s ease}
+.step.visible{opacity:1;transform:translateY(0)}
+.step.success{border-left:3px solid var(--green)}
+.step.warn{border-left:3px solid var(--yellow)}
+.step.info{border-left:3px solid var(--blue)}
+.step-num{width:24px;height:24px;border-radius:5px;background:rgba(29,110,245,0.15);border:1px solid var(--blue);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.step-content{flex:1}
+.step-title{font-size:10px;font-weight:700;margin-bottom:2px}
+.step-detail{font-family:var(--mono);font-size:9px;color:var(--cyan);word-break:break-all}
+.step-sub{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:2px}
+.badge{font-family:var(--mono);font-size:8px;padding:2px 5px;border-radius:3px;background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.3);align-self:flex-start;white-space:nowrap}
+.sig-badge{font-family:var(--mono);font-size:8px;padding:2px 6px;border-radius:3px;display:inline-block;margin-left:5px}
+.sig-badge.verified{background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.3)}
+.sig-badge.unsigned{background:rgba(90,106,133,0.2);color:var(--muted);border:1px solid rgba(90,106,133,0.3)}
+.sig-badge.invalid{background:rgba(255,71,87,0.1);color:var(--red);border:1px solid rgba(255,71,87,0.3)}
+.empty{text-align:center;padding:24px 14px;color:var(--muted);font-family:var(--mono);font-size:10px}
+.empty-icon{font-size:22px;margin-bottom:7px;opacity:0.3;display:block}
+.tx-list{display:flex;flex-direction:column;gap:7px;max-height:540px;overflow-y:auto}
+.tx-item{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px}
+.tx-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;flex-wrap:wrap;gap:4px}
+.tx-route{font-size:11px;font-weight:700}
+.tx-amount{font-family:var(--mono);font-size:10px;color:var(--yellow)}
+.tx-detail{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:2px}
+.tx-cid{font-family:var(--mono);font-size:8px;color:var(--cyan);margin-top:2px;word-break:break-all}
+.tx-hash{font-family:var(--mono);font-size:8px;color:var(--yellow);margin-top:2px;word-break:break-all}
+.tx-file{font-family:var(--mono);font-size:9px;color:var(--yellow);margin-top:2px}
+.tx-actions{display:flex;gap:5px;align-items:center;margin-top:7px;flex-wrap:wrap}
+.tx-badge{display:inline-block;font-family:var(--mono);font-size:8px;padding:2px 6px;border-radius:3px}
+.tx-badge.sent{background:rgba(29,110,245,0.1);color:var(--blue);border:1px solid rgba(29,110,245,0.3)}
+.tx-badge.received{background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.3)}
+.small-btn{display:inline-block;padding:3px 9px;border-radius:4px;font-family:var(--mono);font-size:8px;cursor:pointer;transition:all 0.2s;border:none}
+.dl-btn{background:rgba(0,212,255,0.1);color:var(--cyan);border:1px solid rgba(0,212,255,0.3)}
+.dl-btn:hover{background:rgba(0,212,255,0.2)}
+.vf-btn{background:rgba(255,217,0,0.1);color:var(--yellow);border:1px solid rgba(255,217,0,0.3)}
+.vf-btn:hover{background:rgba(255,217,0,0.2)}
+.small-btn:disabled{opacity:0.5;cursor:not-allowed}
+.val-item{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:7px}
+.val-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:4px}
+.val-name{font-size:12px;font-weight:700}
+.val-stake{font-family:var(--mono);font-size:10px;color:var(--yellow)}
+.val-bar-bg{background:var(--border);border-radius:3px;height:4px;overflow:hidden}
+.val-bar{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width 1s ease}
+.val-meta{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:5px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.val-meta-item{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:4px 6px}
+.val-meta-label{color:var(--muted);font-size:7px;text-transform:uppercase}
+.val-meta-val{color:var(--text);font-size:10px;font-weight:700;margin-top:1px}
+.reward-badge{font-family:var(--mono);font-size:8px;padding:2px 6px;border-radius:3px;background:rgba(255,217,0,0.1);color:var(--yellow);border:1px solid rgba(255,217,0,0.3)}
+.chain-scroll{overflow-x:auto;padding-bottom:8px}
+.chain-blocks{display:flex;gap:8px;align-items:center;min-width:max-content;padding:4px 0}
+.chain-arrow{color:var(--blue);font-size:14px;flex-shrink:0}
+.cblock{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:10px;min-width:148px;cursor:pointer;transition:all 0.2s;user-select:none}
+.cblock:hover{border-color:var(--blue);background:rgba(29,110,245,0.05);transform:translateY(-2px);box-shadow:0 4px 16px rgba(29,110,245,0.15)}
+.cblock.genesis{border-color:var(--yellow)}
+.cblock.genesis:hover{border-color:var(--yellow);box-shadow:0 4px 16px rgba(255,217,0,0.15)}
+.cb-num{font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:3px}
+.cb-hash{font-family:var(--mono);font-size:8px;color:var(--cyan);word-break:break-all;margin-bottom:3px}
+.cb-val{font-size:10px;font-weight:700;margin-bottom:2px}
+.cb-cid{font-family:var(--mono);font-size:8px;color:var(--yellow);margin-top:2px;word-break:break-all}
+.cb-tx{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:2px}
+.cb-click{font-family:var(--mono);font-size:7px;color:var(--blue);margin-top:5px;text-align:center;opacity:0.7}
+.chain-status{display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:6px;margin-bottom:12px;font-family:var(--mono);font-size:10px}
+.chain-status.valid{background:rgba(0,255,136,0.07);border:1px solid rgba(0,255,136,0.2);color:var(--green)}
+.chain-status.invalid{background:rgba(255,71,87,0.07);border:1px solid rgba(255,71,87,0.2);color:var(--red)}
+.audit-item{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:9px 11px;margin-bottom:5px;display:flex;align-items:flex-start;gap:10px}
+.audit-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.audit-body{flex:1}
+.audit-action{font-family:var(--mono);font-size:10px;font-weight:700}
+.audit-detail{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:2px}
+.audit-time{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:2px}
+.spinner{display:inline-block;width:10px;height:10px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;margin-right:4px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Metrics */
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:16px}
+.metric-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px}
+.metric-label{font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px}
+.metric-val{font-size:22px;font-weight:800;font-family:var(--mono)}
+.metric-sub{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:3px}
+.metric-card.blue .metric-val{color:var(--blue)}
+.metric-card.cyan .metric-val{color:var(--cyan)}
+.metric-card.green .metric-val{color:var(--green)}
+.metric-card.yellow .metric-val{color:var(--yellow)}
+.metric-card.purple .metric-val{color:var(--purple)}
+.metric-card.red .metric-val{color:var(--red)}
+.metrics-note{font-family:var(--mono);font-size:9px;color:var(--muted);text-align:center;margin-top:8px}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(5,8,16,0.85);backdrop-filter:blur(6px);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;max-width:680px;width:100%;max-height:90vh;overflow-y:auto;position:relative}
+.modal-close{position:absolute;top:14px;right:14px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);width:28px;height:28px;border-radius:6px;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+.modal-close:hover{border-color:var(--red);color:var(--red)}
+.modal-title{font-size:14px;font-weight:800;color:var(--cyan);margin-bottom:4px}
+.modal-sub{font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:18px}
+.modal-section{margin-bottom:14px}
+.modal-label{font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:4px}
+.modal-val{font-family:var(--mono);font-size:10px;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:8px 10px;word-break:break-all;line-height:1.5}
+.modal-val.hash{color:var(--cyan)}
+.modal-val.cid{color:var(--yellow)}
+.modal-val.sig{color:var(--purple)}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.modal-tx-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.modal-tx-item{background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:8px 10px}
+.modal-tx-route{font-size:10px;font-weight:700;margin-bottom:3px}
+.modal-tx-detail{font-family:var(--mono);font-size:9px;color:var(--muted)}
+.modal-tx-hash{font-family:var(--mono);font-size:8px;color:var(--yellow);margin-top:2px;word-break:break-all}
+.modal-tx-sig{font-family:var(--mono);font-size:8px;margin-top:3px}
+</style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo-title">Hybrid Blockchain — AUST CSE</div>
+      <div class="user-info">
+        <div>
+          <div class="user-name">{{ user.name }}</div>
+          <div class="wallet">{{ user.wallet_address[:24] }}...</div>
+        </div>
+        <a href="/logout" class="logout-btn">Logout</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <div class="tab active" data-tab="send">⬡ Send</div>
+    <div class="tab" data-tab="transactions">📋 Transactions</div>
+    <div class="tab" data-tab="explorer">▣ Explorer</div>
+    <div class="tab" data-tab="validators">◉ Validators</div>
+    <div class="tab" data-tab="audit">📜 Audit Log</div>
+    <div class="tab" data-tab="metrics">📊 Metrics</div>
+  </div>
+
+  <!-- SEND TAB -->
+  <div class="tab-content active" id="tab-send">
+    <div class="grid">
+      <div class="card">
+        <div class="card-head"><span class="card-icon">⬡</span><span class="card-title">Send Transaction</span></div>
+        <div class="card-body">
+          <form id="txForm" enctype="multipart/form-data">
+            <div class="fg">
+              <label>Send To</label>
+              <select name="receiver_email" id="receiverSelect"><option value="">Loading...</option></select>
+            </div>
+            <div class="form-grid">
+              <div class="fg"><label>Amount (coins)</label><input name="amount" type="number" value="50" min="0.01" step="0.01"></div>
+              <div class="fg"><label>Description</label><input name="description" placeholder="What is this for?"></div>
+            </div>
+            <div class="fg">
+              <label>Attach File (optional)</label>
+              <div class="file-wrap">
+                <div class="file-label" id="fileLabel">📁 Click to attach file</div>
+                <input type="file" name="file" onchange="updateFileLabel(this)">
+              </div>
+            </div>
+            <div class="fg">
+              <label>Private Key (optional — for ECDSA Digital Signature)</label>
+              <textarea name="private_key" placeholder="Paste your ECDSA private key here to sign this transaction. Get it from your wallet.pdf downloaded at registration."></textarea>
+            </div>
+            <button type="button" class="btn" id="sendBtn" onclick="sendTransaction()">
+              Send → AES-256 Encrypt → IPFS → PoS Blockchain
+            </button>
+          </form>
+          <!-- Mempool Status -->
+          <div id="mempoolWidget" style="margin-top:14px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span style="font-size:11px;font-weight:700;color:var(--cyan);text-transform:uppercase;letter-spacing:0.08em;">⬡ Mempool Status</span>
+              <span id="mempoolBadge" style="font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:4px;background:rgba(255,217,0,0.1);color:var(--yellow);border:1px solid rgba(255,217,0,0.3);">0/5 txs</span>
+            </div>
+            <div style="background:var(--border);border-radius:4px;height:8px;overflow:hidden;margin-bottom:6px;">
+              <div id="mempoolBar" style="height:100%;border-radius:4px;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0%;transition:width 0.5s ease;"></div>
+            </div>
+            <div id="mempoolInfo" style="font-family:var(--mono);font-size:9px;color:var(--muted);">Block triggers at 5 transactions or 1MB</div>
+            <div id="mempoolTxList" style="margin-top:8px;display:flex;flex-direction:column;gap:4px;max-height:100px;overflow-y:auto;"></div>
+          </div>
+          <!-- Balance -->
+          <div style="margin-top:10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:11px;color:var(--muted);font-family:var(--mono);">Your Balance</span>
+            <span id="userBalance" style="font-size:16px;font-weight:800;color:var(--yellow);font-family:var(--mono);">Loading...</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-icon">◈</span><span class="card-title">Transaction Pipeline</span></div>
+        <div class="card-body">
+          <div id="stepsContainer"><div class="empty"><span class="empty-icon">◈</span>Submit a transaction to see the full pipeline</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANSACTIONS TAB -->
+  <div class="tab-content" id="tab-transactions">
+    <div class="card full">
+      <div class="card-head">
+        <span class="card-icon">📋</span><span class="card-title">My Transactions</span>
+        <button onclick="loadTransactions()" style="margin-left:auto;background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:3px 9px;border-radius:4px;font-family:var(--mono);font-size:9px;cursor:pointer">↺ Refresh</button>
+      </div>
+      <div class="card-body"><div class="tx-list" id="txList"><div class="empty">Loading...</div></div></div>
+    </div>
+  </div>
+
+  <!-- EXPLORER TAB -->
+  <div class="tab-content" id="tab-explorer">
+    <div class="card full">
+      <div class="card-head">
+        <span class="card-icon">▣</span><span class="card-title">Blockchain Explorer</span>
+        <span style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-left:8px">Click any block for full details</span>
+        <button onclick="loadChain()" style="margin-left:auto;background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:3px 9px;border-radius:4px;font-family:var(--mono);font-size:9px;cursor:pointer">↺ Refresh</button>
+      </div>
+      <div class="card-body">
+        <div id="chainStatus" class="chain-status valid">✔ Chain integrity verified</div>
+        <div class="chain-scroll"><div class="chain-blocks" id="chainBlocks"><div class="empty">Loading...</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VALIDATORS TAB -->
+  <div class="tab-content" id="tab-validators">
+    <div class="card full">
+      <div class="card-head"><span class="card-icon">◉</span><span class="card-title">PoS Validators &amp; Rewards</span></div>
+      <div class="card-body"><div id="validatorsList"><div class="empty">Loading...</div></div></div>
+    </div>
+  </div>
+
+  <!-- AUDIT TAB -->
+  <div class="tab-content" id="tab-audit">
+    <div class="card full">
+      <div class="card-head">
+        <span class="card-icon">📜</span><span class="card-title">Audit Log</span>
+        <button onclick="loadAuditLog()" style="margin-left:auto;background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:3px 9px;border-radius:4px;font-family:var(--mono);font-size:9px;cursor:pointer">↺ Refresh</button>
+      </div>
+      <div class="card-body"><div id="auditList"><div class="empty">Loading...</div></div></div>
+    </div>
+  </div>
+
+  <!-- METRICS TAB -->
+  <div class="tab-content" id="tab-metrics">
+    <div class="card full">
+      <div class="card-head">
+        <span class="card-icon">📊</span><span class="card-title">Performance Metrics — Thesis Evaluation</span>
+        <button onclick="loadMetrics()" style="margin-left:auto;background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:3px 9px;border-radius:4px;font-family:var(--mono);font-size:9px;cursor:pointer">↺ Refresh</button>
+      </div>
+      <div class="card-body" id="metricsBody">
+        <div class="empty">Loading metrics...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BLOCK DETAIL MODAL -->
+<div class="modal-overlay" id="blockModal" onclick="closeModal(event)">
+  <div class="modal" id="modalContent">
+    <button class="modal-close" onclick="document.getElementById('blockModal').classList.remove('open')">✕</button>
+    <div class="modal-title" id="modalTitle">Block Details</div>
+    <div class="modal-sub" id="modalSub"></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+const currentUserEmail = "{{ user.email }}";
+
+// Tab switching
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    const name = this.dataset.tab;
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    this.classList.add('active');
+    if (name === 'transactions') loadTransactions();
+    if (name === 'explorer')     loadChain();
+    if (name === 'validators')   loadValidators();
+    if (name === 'audit')        loadAuditLog();
+    if (name === 'metrics')      loadMetrics();
+  });
+});
+
+function updateFileLabel(input) {
+  document.getElementById('fileLabel').textContent =
+    input.files[0] ? '📎 ' + input.files[0].name : '📁 Click to attach file';
+}
+
+async function loadUsers() {
+  try {
+    const res   = await fetch('/api/users');
+    const users = await res.json();
+    const sel   = document.getElementById('receiverSelect');
+    sel.innerHTML = '<option value="">— Select receiver —</option>';
+    users.forEach(u => {
+      const o = document.createElement('option');
+      o.value = u.email;
+      o.textContent = u.name + ' (' + u.email + ')';
+      sel.appendChild(o);
+    });
+  } catch(e) { console.error(e); }
+}
+
+async function sendTransaction() {
+  const btn      = document.getElementById('sendBtn');
+  const receiver = document.getElementById('receiverSelect').value;
+  if (!receiver) { alert('Please select a receiver'); return; }
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Processing...';
+  document.getElementById('stepsContainer').innerHTML = '<div class="empty">Processing pipeline...</div>';
+
+  const formData = new FormData(document.getElementById('txForm'));
+  try {
+    const res  = await fetch('/api/send_transaction', { method:'POST', body:formData });
+    const data = await res.json();
+    if (data.success) {
+      renderSteps(data.steps, data);
+    } else {
+      document.getElementById('stepsContainer').innerHTML =
+        '<div class="empty" style="color:var(--red)">✗ Error: ' + escHtml(data.error) + '</div>';
+    }
+  } catch(e) {
+    document.getElementById('stepsContainer').innerHTML =
+      '<div class="empty" style="color:var(--red)">✗ Network error: ' + escHtml(e.message) + '</div>';
+  }
+  btn.disabled = false;
+  btn.innerHTML = 'Send → AES-256 Encrypt → IPFS → PoS Blockchain';
+  updateMempool();
+  loadBalance();
+}
+
+async function updateMempool() {
+  try {
+    const res  = await fetch('/api/mempool_status');
+    const data = await res.json();
+    const count     = data.pending_count || 0;
+    const threshold = data.threshold || 5;
+    const pct       = Math.min(100, (count / threshold) * 100);
+
+    const badge = document.getElementById('mempoolBadge');
+    const bar   = document.getElementById('mempoolBar');
+    const info  = document.getElementById('mempoolInfo');
+
+    if (badge) badge.textContent = count + '/' + threshold + ' txs';
+    if (bar)   bar.style.width   = pct + '%';
+    if (info) {
+      info.textContent = data.ready
+        ? '⚡ Block ready to mine!'
+        : 'Block triggers at ' + threshold + ' transactions or 1MB';
+    }
+  } catch(e) {}
+}
+
+function renderSteps(steps, data) {
+  const container = document.getElementById('stepsContainer');
+  container.innerHTML = '';
+  const list = document.createElement('div');
+  list.className = 'steps';
+
+  // Summary bar
+  const sigStatus = data.sig_verified ? 'verified' : (data.signature ? 'invalid' : 'unsigned');
+  const sigLabel  = {'verified':'✍ Signature Verified','unsigned':'⚠ Unsigned','invalid':'✗ Sig Invalid'}[sigStatus];
+  const sumBar = document.createElement('div');
+  sumBar.style.cssText = 'margin-bottom:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+  sumBar.innerHTML =
+    '<span style="font-family:var(--mono);font-size:9px;color:var(--muted)">TX Hash:</span>' +
+    '<span style="font-family:var(--mono);font-size:9px;color:var(--yellow)">' + (data.tx_hash||'').substring(0,36) + '...</span>' +
+    '<span class="sig-badge ' + sigStatus + '">' + sigLabel + '</span>';
+  container.appendChild(sumBar);
+  container.appendChild(list);
+
+  steps.forEach(function(s, i) {
+    const el = document.createElement('div');
+    el.className = 'step ' + (s.status || 'success');
+    const sigB = s.sig_status === 'VERIFIED'
+      ? '<span class="sig-badge verified">✍ Signed</span>'
+      : s.sig_status === 'UNSIGNED' ? '<span class="sig-badge unsigned">Unsigned</span>'
+      : s.sig_status === 'INVALID' ? '<span class="sig-badge invalid">✗ Invalid</span>' : '';
+    el.innerHTML =
+      '<div class="step-num">' + escHtml(s.icon) + '</div>' +
+      '<div class="step-content">' +
+        '<div class="step-title">' + escHtml(s.title) + sigB + '</div>' +
+        '<div class="step-detail">' + escHtml(s.detail) + '</div>' +
+        (s.sub ? '<div class="step-sub">' + escHtml(s.sub) + '</div>' : '') +
+      '</div>' +
+      '<div class="badge">✓</div>';
+    list.appendChild(el);
+    setTimeout(() => el.classList.add('visible'), i * 160);
+  });
+}
+
+// ── Transactions ─────────────────────────────────────────
+async function loadTransactions() {
+  document.getElementById('txList').innerHTML = '<div class="empty">Loading...</div>';
+  try {
+    const res = await fetch('/api/my_transactions');
+    const txs = await res.json();
+    renderTransactions(txs);
+  } catch(e) {
+    document.getElementById('txList').innerHTML = '<div class="empty" style="color:var(--red)">Failed to load</div>';
+  }
+}
+
+function renderTransactions(txs) {
+  const list = document.getElementById('txList');
+  if (!txs.length) {
+    list.innerHTML = '<div class="empty"><span class="empty-icon">📋</span>No transactions yet</div>';
+    return;
+  }
+  list.innerHTML = '';
+  txs.forEach(tx => {
+    const isSent = tx.sender_email === currentUserEmail;
+    const el     = document.createElement('div');
+    el.className = 'tx-item';
+    const date   = new Date(tx.timestamp * 1000).toLocaleString();
+
+    // Signature badge
+    let sigHtml = '';
+    if (tx.signature && tx.sig_verified == 1) {
+      sigHtml = '<span class="tx-badge" style="background:rgba(168,85,247,0.1);color:#a855f7;border:1px solid rgba(168,85,247,0.3)">✍ Signed</span>' +
+                '<span class="tx-badge" style="background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.3)">✓ Sig Verified</span>';
+    } else if (tx.signature) {
+      sigHtml = '<span class="tx-badge" style="background:rgba(255,71,87,0.1);color:var(--red);border:1px solid rgba(255,71,87,0.3)">✗ Sig Invalid</span>';
+    } else {
+      sigHtml = '<span class="tx-badge" style="background:rgba(90,106,133,0.1);color:var(--muted);border:1px solid rgba(90,106,133,0.3)">Unsigned</span>';
+    }
+
+    const dlBtn = tx.file_key
+      ? '<button class="small-btn dl-btn" onclick="downloadFile(\'' + escAttr(tx.file_key) + '\',\'' + escAttr(tx.file_name||'file') + '\',this)">⬇ Download</button>'
+      : '';
+    const vfBtn = tx.file_key
+      ? '<button class="small-btn vf-btn" onclick="verifyCid(\'' + escAttr(tx.file_key) + '\',this)">🔍 Verify CID</button>'
+      : '';
+
+    el.innerHTML =
+      '<div class="tx-top">' +
+        '<span class="tx-route">' + escHtml(tx.sender_email) + ' → ' + escHtml(tx.receiver_email) + '</span>' +
+        '<span class="tx-amount">' + tx.amount + ' coins</span>' +
+      '</div>' +
+      '<div class="tx-detail">' + escHtml(tx.description||'No description') + '</div>' +
+      '<div class="tx-detail">📅 ' + date + ' | 🗂 Block #' + (tx.block_index||'?') + ' | Validator: ' + escHtml(tx.validator||'N/A') + '</div>' +
+      (tx.tx_hash    ? '<div class="tx-hash">TX Hash: ' + tx.tx_hash.substring(0,44) + '...</div>' : '') +
+      (tx.file_name  ? '<div class="tx-file">📎 ' + escHtml(tx.file_name) + ' (AES-256-CBC Encrypted)</div>' : '') +
+      (tx.file_cid   ? '<div class="tx-cid">File CID: ' + tx.file_cid.substring(0,40) + '...</div>' : '') +
+      (tx.block_cid  ? '<div class="tx-cid">Block CID: ' + tx.block_cid.substring(0,40) + '...</div>' : '') +
+      '<div class="tx-actions">' +
+        '<span class="tx-badge ' + (isSent?'sent':'received') + '">' + (isSent?'↑ Sent':'↓ Received') + '</span>' +
+        sigHtml + dlBtn + vfBtn +
+      '</div>';
+    list.appendChild(el);
+  });
+}
+
+async function downloadFile(fileKey, fileName, btn) {
+  btn.disabled = true; btn.textContent = '⏳';
+  try {
+    const res  = await fetch('/api/retrieve/' + encodeURIComponent(fileKey));
+    const data = await res.json();
+    if (data.success && data.data && data.data.content) {
+      if (data.integrity_ok === false) {
+        if (!confirm('⚠ Integrity check failed (SHA-256 mismatch). Download anyway?')) {
+          btn.disabled = false; btn.textContent = '⬇ Download'; return;
+        }
+      }
+      const bytes = atob(data.data.content);
+      const arr   = new Uint8Array(bytes.length);
+      for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+      const blob = new Blob([arr]);
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href = url; a.download = fileName || 'file'; a.click();
+      URL.revokeObjectURL(url);
+      if (data.source === 'ipfs_gateway') {
+        const nice = {filebase:'Filebase', pinata:'Pinata', self_node:'Self Node'};
+        btn.textContent = '✓ via ' + (nice[data.provider] || data.provider) +
+                          ' ' + Math.round(data.gateway_ms) + 'ms';
+        if (data.failed_over && data.failed_over.length) {
+          btn.title = 'Failed over from: ' + data.failed_over.join(', ');
+          console.log('[RETRIEVE] failover — tried', data.failed_over,
+                      'then served by', data.provider);
+        }
+      } else {
+        btn.textContent = '✓ Local cache';
+      }
+      btn.style.color = 'var(--green)';
+    } else if (data.error && data.error.includes('Unauthorized')) {
+      btn.textContent = '✗ Unauthorized'; btn.style.color = 'var(--red)';
+    } else {
+      btn.textContent = '✗ Failed'; btn.style.color = 'var(--red)';
+    }
+  } catch(e) { btn.textContent = '✗ Error'; btn.style.color = 'var(--red)'; }
+  setTimeout(() => { btn.disabled = false; btn.textContent = '⬇ Download'; btn.style.color = ''; }, 3000);
+}
+
+async function verifyCid(fileKey, btn) {
+  btn.disabled = true; btn.textContent = '⏳';
+  try {
+    const res  = await fetch('/api/verify_cid', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({file_key: fileKey})
+    });
+    const data = await res.json();
+
+    if (data.verified) {
+      btn.textContent = '✓ ' + data.providers_available + '/' + data.providers_checked + ' providers';
+      btn.style.color = 'var(--green)';
+    } else if (!data.resolvable) {
+      btn.textContent = '✗ CID unreachable';
+      btn.style.color = 'var(--red)';
+    } else if (!data.providers_agree) {
+      btn.textContent = '✗ Providers disagree';
+      btn.style.color = 'var(--red)';
+    } else {
+      btn.textContent = '✗ Hash mismatch';
+      btn.style.color = 'var(--red)';
+    }
+
+    if (data.gateways) {
+      const lines = data.gateways.map(g =>
+        g.provider + ': ' + (g.available
+          ? 'OK ' + Math.round(g.latency_ms) + 'ms, sha256 ' + g.sha256.slice(0, 12) + '…'
+          : 'FAILED (' + g.error + ')')).join('\n');
+      btn.title = 'CID ' + data.cid + '\n\n' + lines +
+                  '\n\nContent hash matches submission: ' + data.content_verified;
+      console.log('[VERIFY CID]', data.cid, data.gateways);
+    }
+  } catch(e) { btn.textContent = '✗ Error'; }
+  setTimeout(() => { btn.disabled = false; btn.textContent = '🔍 Verify CID'; btn.style.color = ''; }, 6000);
+}
+
+// ── Explorer ─────────────────────────────────────────────
+let chainData = [];
+
+async function loadChain() {
+  document.getElementById('chainBlocks').innerHTML = '<div class="empty">Loading...</div>';
+  try {
+    const res  = await fetch('/api/chain');
+    const data = await res.json();
+    chainData  = data.chain || [];
+
+    const statusEl = document.getElementById('chainStatus');
+    statusEl.className = 'chain-status ' + (data.valid ? 'valid' : 'invalid');
+    statusEl.textContent = data.valid
+      ? '✔ Chain integrity verified — all ' + data.length + ' block hashes match'
+      : '✗ Chain integrity FAILED!';
+
+    const container = document.getElementById('chainBlocks');
+    container.innerHTML = '';
+
+    chainData.forEach((block, i) => {
+      if (i > 0) {
+        const a = document.createElement('div');
+        a.className = 'chain-arrow'; a.textContent = '→';
+        container.appendChild(a);
+      }
+      const el = document.createElement('div');
+      el.className = 'cblock' + (i === 0 ? ' genesis' : '');
+      const txCount = (block.Transactions||[]).length;
+      const dbTxCount = (block.db_transactions||[]).length;
+
+      el.innerHTML =
+        '<div class="cb-num">BLOCK #' + block.Index + (i===0?' · GENESIS':'') + '</div>' +
+        '<div class="cb-hash">' + (block['Block Hash']||'').substring(0,18) + '...</div>' +
+        '<div class="cb-val">' + escHtml(block.Validator||'Genesis') + '</div>' +
+        (block.CID && block.CID !== 'GENESIS' ? '<div class="cb-cid">' + block.CID.substring(0,16) + '...</div>' : '') +
+        '<div class="cb-tx">' + txCount + ' mempool tx' + (txCount!==1?'s':'') +
+        (dbTxCount > 0 ? ' | ' + dbTxCount + ' db tx' : '') + '</div>' +
+        '<div class="cb-click">🔍 Click for details</div>';
+
+      el.addEventListener('click', () => showBlockModal(block, i));
+      container.appendChild(el);
+    });
+  } catch(e) {
+    document.getElementById('chainBlocks').innerHTML = '<div class="empty" style="color:var(--red)">Failed to load chain</div>';
+  }
+}
+
+function showBlockModal(block, idx) {
+  document.getElementById('modalTitle').textContent = 'Block #' + block.Index + (idx===0?' — Genesis Block':'');
+  document.getElementById('modalSub').textContent =
+    new Date(block.Timestamp * 1000).toLocaleString() + ' · ' +
+    (block.Validator||'N/A') + ' (PoS Validator)';
+
+  const txCount   = (block.Transactions||[]).length;
+  const dbTxs     = block.db_transactions || [];
+  const ts        = new Date(block.Timestamp * 1000).toLocaleString();
+
+  let html = '<div class="modal-grid">';
+
+  function mRow(label, val, cls='') {
+    return '<div class="modal-section"><div class="modal-label">' + label + '</div>' +
+           '<div class="modal-val ' + cls + '">' + escHtml(String(val||'—')) + '</div></div>';
+  }
+
+  html += mRow('Block Index', block.Index);
+  html += mRow('Timestamp', ts);
+  html += '</div><div class="modal-grid">';
+  html += mRow('Validator', block.Validator||'N/A');
+  html += mRow('Stake', block.Stake ? block.Stake + ' coins' : '—');
+  html += '</div>';
+  html += mRow('Validator Address', block['Validator Address']||'N/A');
+  html += mRow('Previous Hash', block['Previous Hash']||'N/A', 'hash');
+  html += mRow('Block Hash', block['Block Hash']||'N/A', 'hash');
+  html += mRow('CID (IPFS)', block.CID||'N/A', 'cid');
+
+  html += '<div class="modal-section"><div class="modal-label">Transactions (' + txCount + ' mempool';
+  if (dbTxs.length) html += ' | ' + dbTxs.length + ' recorded';
+  html += ')</div>';
+
+  if (dbTxs.length > 0) {
+    html += '<div class="modal-tx-list">';
+    dbTxs.forEach(tx => {
+      const date = new Date(tx.timestamp * 1000).toLocaleString();
+      let sigHtml = '';
+      if (tx.signature && tx.sig_verified == 1) {
+        sigHtml = '<span style="color:var(--green)">✍ Signed &amp; Verified</span>';
+      } else if (tx.signature) {
+        sigHtml = '<span style="color:var(--red)">✗ Invalid Signature</span>';
+      } else {
+        sigHtml = '<span style="color:var(--muted)">Unsigned</span>';
+      }
+      html += '<div class="modal-tx-item">' +
+        '<div class="modal-tx-route">' + escHtml(tx.sender_email) + ' → ' + escHtml(tx.receiver_email) + ' · ' + tx.amount + ' coins</div>' +
+        '<div class="modal-tx-detail">' + escHtml(tx.description||'No description') + ' · ' + date + '</div>' +
+        (tx.tx_hash ? '<div class="modal-tx-hash">TX Hash: ' + tx.tx_hash + '</div>' : '') +
+        (tx.file_name ? '<div class="modal-tx-detail">📎 ' + escHtml(tx.file_name) + ' (AES-256)</div>' : '') +
+        (tx.file_cid ? '<div class="modal-tx-hash">File CID: ' + tx.file_cid + '</div>' : '') +
+        '<div class="modal-tx-sig">' + sigHtml + '</div>' +
+        '</div>';
+    });
+    html += '</div>';
+  } else if (txCount > 0) {
+    html += '<div class="modal-val">Block contains ' + txCount + ' transaction(s) from mining mempool.</div>';
+  } else {
+    html += '<div class="modal-val" style="color:var(--muted)">No transactions recorded for this block.</div>';
+  }
+  html += '</div>';
+
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('blockModal').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('blockModal')) {
+    document.getElementById('blockModal').classList.remove('open');
+  }
+}
+
+// ── Validators ───────────────────────────────────────────
+async function loadValidators() {
+  document.getElementById('validatorsList').innerHTML = '<div class="empty">Loading...</div>';
+  try {
+    const res  = await fetch('/api/validators');
+    const vals = await res.json();
+    const container = document.getElementById('validatorsList');
+    container.innerHTML = '';
+    vals.forEach(v => {
+      const el = document.createElement('div');
+      el.className = 'val-item';
+      el.innerHTML =
+        '<div class="val-top">' +
+          '<span class="val-name">' + escHtml(v.name) + '</span>' +
+          '<div style="display:flex;gap:7px;align-items:center">' +
+            '<span class="val-stake">⬡ ' + v.stake + ' stake</span>' +
+            (v.total_reward ? '<span class="reward-badge">🏆 ' + v.total_reward + ' rewards</span>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="val-bar-bg"><div class="val-bar" style="width:0" data-w="' + v.probability + '%"></div></div>' +
+        '<div class="val-meta">' +
+          '<div class="val-meta-item"><div class="val-meta-label">Stake Amount</div><div class="val-meta-val">' + v.stake + '</div></div>' +
+          '<div class="val-meta-item"><div class="val-meta-label">Selection %</div><div class="val-meta-val">' + v.probability + '%</div></div>' +
+          '<div class="val-meta-item"><div class="val-meta-label">Times Selected</div><div class="val-meta-val">' + (v.times_selected||0) + '</div></div>' +
+          '<div class="val-meta-item"><div class="val-meta-label">Blocks Mined</div><div class="val-meta-val">' + (v.blocks_mined||0) + '</div></div>' +
+          '<div class="val-meta-item"><div class="val-meta-label">Rewards Earned</div><div class="val-meta-val">' + (v.rewards_earned||0) + '</div></div>' +
+          '<div class="val-meta-item"><div class="val-meta-label">Address</div><div class="val-meta-val" style="font-size:8px">' + escHtml(v.address) + '</div></div>' +
+        '</div>';
+      container.appendChild(el);
+      setTimeout(() => { el.querySelector('.val-bar').style.width = v.probability + '%'; }, 100);
+    });
+  } catch(e) {
+    document.getElementById('validatorsList').innerHTML = '<div class="empty" style="color:var(--red)">Failed to load</div>';
+  }
+}
+
+// ── Audit Log ────────────────────────────────────────────
+const ACTION_COLORS = {
+  REGISTER:'var(--green)', LOGIN:'var(--green)', LOGOUT:'var(--muted)',
+  SEND_TRANSACTION:'var(--cyan)', FILE_UPLOAD:'var(--cyan)',
+  AES_ENCRYPTION:'var(--cyan)', FILEBASE_UPLOAD:'var(--blue)',
+  CID_GENERATED:'var(--blue)', BLOCK_CREATED:'var(--yellow)',
+  VALIDATOR_SELECTED:'var(--yellow)', SIGNATURE_CREATED:'var(--purple)',
+  SIGNATURE_VERIFIED:'var(--green)', SIGNATURE_INVALID:'var(--red)',
+  DOWNLOAD_FILE:'var(--yellow)', VERIFY_CID:'var(--blue)',
+  UNAUTHORIZED_DOWNLOAD:'var(--red)', VIEW_CHAIN:'var(--muted)',
+  VIEW_DASHBOARD:'var(--muted)', VIEW_METRICS:'var(--muted)',
+  LOGIN_FAILED:'var(--red)', SEND_TX:'var(--cyan)'
+};
+
+async function loadAuditLog() {
+  document.getElementById('auditList').innerHTML = '<div class="empty">Loading...</div>';
+  try {
+    const res  = await fetch('/api/audit_log');
+    const logs = await res.json();
+    const container = document.getElementById('auditList');
+    if (!logs.length) { container.innerHTML = '<div class="empty">No activity yet</div>'; return; }
+    container.innerHTML = '';
+    logs.forEach(log => {
+      const el    = document.createElement('div');
+      el.className = 'audit-item';
+      const color = ACTION_COLORS[log.action] || 'var(--text)';
+      const date  = new Date(log.timestamp * 1000).toLocaleString();
+      el.innerHTML =
+        '<div class="audit-dot" style="background:' + color + '"></div>' +
+        '<div class="audit-body">' +
+          '<span class="audit-action" style="color:' + color + '">' + escHtml(log.action) + '</span>' +
+          (log.details ? '<div class="audit-detail">' + escHtml(log.details) + '</div>' : '') +
+          '<div class="audit-time">' + date + ' · IP: ' + escHtml(log.ip_address||'unknown') + '</div>' +
+        '</div>';
+      container.appendChild(el);
+    });
+  } catch(e) {
+    document.getElementById('auditList').innerHTML = '<div class="empty" style="color:var(--red)">Failed to load</div>';
+  }
+}
+
+// ── Metrics ──────────────────────────────────────────────
+async function loadMetrics() {
+  document.getElementById('metricsBody').innerHTML = '<div class="empty">Loading metrics...</div>';
+  try {
+    const res  = await fetch('/api/metrics');
+    const m    = await res.json();
+    if (m.error) {
+      document.getElementById('metricsBody').innerHTML = '<div class="empty" style="color:var(--red)">' + escHtml(m.error) + '</div>';
+      return;
+    }
+    const metricsBody = document.getElementById('metricsBody');
+    metricsBody.innerHTML = '';
+
+    function metCard(label, val, sub, cls, unit='') {
+      return '<div class="metric-card ' + cls + '">' +
+        '<div class="metric-label">' + label + '</div>' +
+        '<div class="metric-val">' + val + '<span style="font-size:12px">' + unit + '</span></div>' +
+        '<div class="metric-sub">' + sub + '</div>' +
+      '</div>';
+    }
+
+    const grid = document.createElement('div');
+    grid.className = 'metrics-grid';
+    grid.innerHTML =
+      metCard('TPS (avg)', m.tps.avg||0, m.tps.samples + ' samples | max: ' + m.tps.max, 'blue', ' tx/s') +
+      metCard('Block Creation', m.block_creation_ms.avg||0, 'min: '+m.block_creation_ms.min+' | max: '+m.block_creation_ms.max+' ms', 'cyan', ' ms') +
+      metCard('AES-256 Encryption', m.encryption_ms.avg||0, m.encryption_ms.samples + ' files | max: ' + m.encryption_ms.max + ' ms', 'green', ' ms') +
+      metCard('Upload Latency', m.upload_latency_ms.avg||0, 'Filebase/IPFS | max: ' + m.upload_latency_ms.max + ' ms', 'yellow', ' ms') +
+      metCard('Retrieval Latency', m.retrieval_latency_ms.avg||0, 'Filebase/IPFS | max: ' + m.retrieval_latency_ms.max + ' ms', 'purple', ' ms') +
+      metCard('Avg Block Size', m.avg_block_size_bytes||0, 'bytes per block', 'blue', ' B') +
+      metCard('AES Overhead', m.storage_overhead_pct||0, '% of original size (CBC, ~0% overhead)', 'cyan', '%') +
+      metCard('Chain Length', m.chain_length||0, m.chain_valid ? '✓ Chain valid' : '✗ Chain invalid', 'green') +
+      metCard('Blocks Mined', m.blocks_mined||0, 'PoS consensus', 'yellow') +
+      metCard('Files Encrypted', m.files_encrypted||0, 'AES-256-CBC encrypted', 'purple');
+    metricsBody.appendChild(grid);
+
+    // No-data note
+    const noData = (m.tps.samples === 0);
+    const note = document.createElement('div');
+    note.className = 'metrics-note';
+    note.textContent = noData
+      ? 'ℹ Send transactions to populate live performance metrics.'
+      : '✓ Metrics are live — measured during this session. Send more transactions to increase sample size.';
+    metricsBody.appendChild(note);
+
+    // Chain info
+    const info = document.createElement('div');
+    info.style.cssText = 'background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-top:12px;font-family:var(--mono);font-size:9px;color:var(--muted);line-height:1.8';
+    info.innerHTML =
+      '<span style="color:var(--cyan);font-weight:700">Thesis Evaluation Notes</span><br>' +
+      '• TPS is measured per individual transaction through the full pipeline (sign → encrypt → upload → mine → verify)<br>' +
+      '• Block creation time includes PoS validator selection + SHA-256 hash computation + Filebase upload<br>' +
+      '• AES overhead is expected to be near 0% (PKCS7 padding adds ≤16 bytes per file)<br>' +
+      '• Metrics are in-memory per session; restart clears them (by design for clean thesis demos)<br>' +
+      '• ECDSA SECP384R1 provides 192-bit security level (equivalent to 7680-bit RSA)';
+    metricsBody.appendChild(info);
+  } catch(e) {
+    document.getElementById('metricsBody').innerHTML = '<div class="empty" style="color:var(--red)">Failed: ' + escHtml(e.message) + '</div>';
+  }
+}
+
+// ── Utility ──────────────────────────────────────────────
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escAttr(s) {
+  return String(s||'').replace(/'/g,"\\'").replace(/"/g,'&quot;');
+}
+
+// ── Balance ───────────────────────────────────────────────
+async function loadBalance() {
+  try {
+    const res  = await fetch('/api/user_balance');
+    const data = await res.json();
+    const el   = document.getElementById('userBalance');
+    if (el) {
+      el.textContent = (data.balance !== undefined)
+        ? parseFloat(data.balance).toFixed(2) + ' coins'
+        : 'N/A';
+    }
+  } catch(e) {
+    const el = document.getElementById('userBalance');
+    if (el) el.textContent = 'Error';
+  }
+}
+
+// Init
+loadUsers();
+loadTransactions();
+loadBalance();
+updateMempool();
+</script>
+</body>
+</html>

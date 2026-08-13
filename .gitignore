@@ -1,0 +1,89 @@
+# ============================================================
+# Secrets — never commit
+# ============================================================
+.env
+.env.local
+*.env
+!.env.example
+
+# Wallet / key material. Registration writes private keys into PDFs;
+# any that were saved into the project tree must stay out of the repo.
+wallet.pdf
+keys.pdf
+*.pem
+*.key
+private_key*
+*_private*
+
+
+# ============================================================
+# Generated runtime data — regenerated on every run
+# ============================================================
+
+# Encrypted asset cache. Rebuilt from IPFS on demand, and the
+# ciphertext is user content that does not belong in version control.
+local_assets/
+local_assets_backup/
+
+# Local chain persistence and the pending-transaction mempool.
+# Committing these makes the chain non-reproducible for anyone else
+# cloning the repo, since block indices would collide with theirs.
+chain_data/
+
+# SQLite database — contains real user accounts, password hashes,
+# wallet addresses, and full transaction history.
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+thesis_blockchain.db
+
+
+# ============================================================
+# Python
+# ============================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+
+# ============================================================
+# Editors / OS
+# ============================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+
+# ============================================================
+# Logs and scratch output
+# ============================================================
+*.log
+logs/
+tmp/
+temp/
+*.bak
+*.orig
+
+# Measurement output, if you export replication stats for the report
+metrics_export/
+*.csv.tmp

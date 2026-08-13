@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hybrid Blockchain — AUST CSE Thesis</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050810; --surface: #0c1020; --surface2: #111827;
+  --border: #1e2d4a; --blue: #1d6ef5; --blue-glow: #1d6ef540;
+  --cyan: #00d4ff; --green: #00ff88; --yellow: #ffd900;
+  --red: #ff4757; --text: #e8edf5; --muted: #5a6a85;
+  --mono: 'Space Mono', monospace; --sans: 'Syne', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background-image: linear-gradient(rgba(29,110,245,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(29,110,245,0.04) 1px, transparent 1px);
+  background-size: 40px 40px; pointer-events: none; z-index: 0;
+}
+.container { max-width: 1200px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+header { border-bottom: 1px solid var(--border); padding: 18px 0; background: rgba(5,8,16,0.9); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100; }
+.header-inner { display: flex; align-items: center; justify-content: space-between; }
+.logo-title { font-size: 14px; font-weight: 800; letter-spacing: 0.15em; color: var(--cyan); text-transform: uppercase; }
+.logo-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+.status-pills { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.pill { display: flex; align-items: center; gap: 6px; background: var(--surface2); border: 1px solid var(--border); padding: 5px 12px; border-radius: 20px; font-family: var(--mono); font-size: 11px; }
+.auth-link { display: inline-flex; align-items: center; justify-content: center; background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 7px; font-family: var(--mono); font-size: 11px; text-decoration: none; transition: border-color 0.2s, color 0.2s, background 0.2s; }
+.auth-link:hover { border-color: var(--cyan); color: var(--cyan); }
+.auth-link.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.auth-link.primary:hover { background: #2a7aff; border-color: #2a7aff; color: #fff; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 24px 0; }
+.full { grid-column: 1/-1; }
+.stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 4px; }
+.stat { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; }
+.stat-val { font-size: 26px; font-weight: 800; color: var(--cyan); font-family: var(--mono); }
+.stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 4px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.card-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; background: rgba(29,110,245,0.05); }
+.card-icon { font-size: 16px; }
+.card-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--cyan); }
+.card-body { padding: 18px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.fg { display: flex; flex-direction: column; gap: 5px; }
+.fg.full { grid-column: 1/-1; }
+label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-family: var(--mono); }
+input, textarea, select {
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text); padding: 9px 12px; border-radius: 7px;
+  font-family: var(--mono); font-size: 12px; outline: none; transition: border-color 0.2s;
+}
+input:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-glow); }
+textarea { resize: vertical; min-height: 60px; }
+.file-input-wrap { position: relative; }
+.file-input-wrap input[type="file"] { opacity: 0; position: absolute; inset: 0; cursor: pointer; }
+.file-label { display: block; padding: 9px 12px; background: var(--surface2); border: 1px dashed var(--border); border-radius: 7px; font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: center; cursor: pointer; transition: border-color 0.2s; }
+.file-label:hover { border-color: var(--blue); color: var(--text); }
+.btn { width: 100%; padding: 13px; background: var(--blue); border: none; border-radius: 8px; color: #fff; font-family: var(--sans); font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s; margin-top: 6px; }
+.btn:hover { background: #2a7aff; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(29,110,245,0.4); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.steps { display: flex; flex-direction: column; gap: 8px; }
+.step { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px; display: flex; gap: 12px; opacity: 0; transform: translateY(8px); transition: all 0.35s ease; }
+.step.visible { opacity: 1; transform: translateY(0); }
+.step.success { border-left: 3px solid var(--green); }
+.step.error { border-left: 3px solid var(--red); }
+.step-num { width: 30px; height: 30px; border-radius: 7px; background: rgba(29,110,245,0.15); border: 1px solid var(--blue); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+.step-content { flex: 1; }
+.step-title { font-size: 12px; font-weight: 700; margin-bottom: 3px; }
+.step-detail { font-family: var(--mono); font-size: 10px; color: var(--cyan); word-break: break-all; }
+.step-sub { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 2px; }
+.badge { font-family: var(--mono); font-size: 10px; padding: 2px 7px; border-radius: 4px; background: rgba(0,255,136,0.1); color: var(--green); border: 1px solid rgba(0,255,136,0.3); margin-left: auto; white-space: nowrap; align-self: flex-start; }
+.empty { text-align: center; padding: 36px 16px; color: var(--muted); font-family: var(--mono); font-size: 11px; }
+.empty-icon { font-size: 32px; margin-bottom: 10px; opacity: 0.3; display: block; }
+.validators { display: flex; flex-direction: column; gap: 8px; }
+.val { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px; }
+.val-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+.val-name { font-weight: 700; font-size: 13px; }
+.val-stake { font-family: var(--mono); font-size: 11px; color: var(--yellow); }
+.val-bar-bg { background: var(--border); border-radius: 4px; height: 5px; overflow: hidden; }
+.val-bar { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--blue), var(--cyan)); transition: width 1s ease; }
+.val-prob { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; }
+.chain-scroll { overflow-x: auto; padding-bottom: 6px; }
+.chain-blocks { display: flex; gap: 10px; align-items: center; min-width: max-content; }
+.chain-arrow { color: var(--blue); font-size: 18px; }
+.cblock { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 12px; min-width: 150px; transition: border-color 0.2s; cursor: pointer; }
+.cblock:hover { border-color: var(--blue); }
+.cblock.genesis { border-color: var(--yellow); }
+.cb-num { font-family: var(--mono); font-size: 9px; color: var(--muted); margin-bottom: 5px; }
+.cb-hash { font-family: var(--mono); font-size: 9px; color: var(--cyan); word-break: break-all; margin-bottom: 4px; }
+.cb-val { font-size: 11px; font-weight: 700; }
+.cb-cid { font-family: var(--mono); font-size: 9px; color: var(--yellow); margin-top: 3px; word-break: break-all; }
+.cb-tx { font-family: var(--mono); font-size: 9px; color: var(--muted); margin-top: 3px; }
+.chain-status { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 7px; margin-bottom: 14px; font-family: var(--mono); font-size: 11px; }
+.chain-status.valid { background: rgba(0,255,136,0.08); border: 1px solid rgba(0,255,136,0.2); color: var(--green); }
+.chain-status.invalid { background: rgba(255,71,87,0.08); border: 1px solid rgba(255,71,87,0.2); color: var(--red); }
+.spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div>
+        <div class="logo-title">Hybrid Blockchain Demo</div>
+        <div class="logo-sub">AUST — CSE Thesis | IPFS + Filebase + Sia + PoS Consensus</div>
+      </div>
+      <div class="status-pills">
+        <a class="auth-link" href="/login">Login</a>
+        <a class="auth-link primary" href="/register">Register</a>
+        <div class="pill"><span class="dot"></span> Blockchain Active</div>
+        <div class="pill" id="blockPill">Blocks: 1</div>
+        <div class="pill" id="validPill" style="color:var(--green)">✓ Valid</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="grid">
+
+    <!-- Stats -->
+    <div class="full">
+      <div class="stats">
+        <div class="stat"><div class="stat-val" id="sBlocks">1</div><div class="stat-label">Total Blocks</div></div>
+        <div class="stat"><div class="stat-val" id="sTx">0</div><div class="stat-label">Transactions</div></div>
+        <div class="stat"><div class="stat-val" id="sValid" style="color:var(--green)">✓</div><div class="stat-label">Chain Valid</div></div>
+        <div class="stat"><div class="stat-val" style="color:var(--yellow)">PoS</div><div class="stat-label">Consensus</div></div>
+      </div>
+    </div>
+
+    <!-- Send Transaction -->
+    <div class="card">
+      <div class="card-head"><span class="card-icon">⬡</span><span class="card-title">Send Transaction</span></div>
+      <div class="card-body">
+        <form id="txForm" enctype="multipart/form-data">
+          <div class="form-grid">
+            <div class="fg"><label>Sender (Alice)</label><input name="sender" value="Alice" placeholder="Alice"></div>
+            <div class="fg"><label>Receiver (Bob)</label><input name="receiver" value="Bob" placeholder="Bob"></div>
+            <div class="fg"><label>Amount (coins)</label><input name="amount" type="number" value="50" min="0"></div>
+            <div class="fg"><label>Description</label><input name="description" value="Medical record transfer" placeholder="What is this?"></div>
+            <div class="fg full">
+              <label>Attach File (optional)</label>
+              <div class="file-input-wrap">
+                <div class="file-label" id="fileLabel">📁 Click to attach a file</div>
+                <input type="file" name="file" id="fileInput" onchange="updateFileLabel(this)">
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn" id="sendBtn" onclick="sendTransaction()">
+            Send → IPFS → Blockchain
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Transaction Flow -->
+    <div class="card">
+      <div class="card-head"><span class="card-icon">◈</span><span class="card-title">Transaction Flow</span></div>
+      <div class="card-body">
+        <div id="stepsContainer">
+          <div class="empty"><span class="empty-icon">◈</span>Submit a transaction to see<br>the full flow step by step</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PoS Validators -->
+    <div class="card">
+      <div class="card-head"><span class="card-icon">◉</span><span class="card-title">PoS Validators</span></div>
+      <div class="card-body">
+        <div class="validators" id="validatorsList">
+          <div class="empty"><span class="empty-icon">◉</span>Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Blockchain Explorer -->
+    <div class="card full">
+      <div class="card-head">
+        <span class="card-icon">▣</span>
+        <span class="card-title">Blockchain Explorer</span>
+        <button onclick="loadChain()" style="margin-left:auto;background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:5px 12px;border-radius:6px;font-family:var(--mono);font-size:10px;cursor:pointer;">↺ Refresh</button>
+      </div>
+      <div class="card-body">
+        <div id="chainStatus" class="chain-status valid">✔ Chain integrity verified — all hashes match</div>
+        <div class="chain-scroll">
+          <div class="chain-blocks" id="chainBlocks"><div class="empty">Loading chain...</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let totalTx = 0;
+
+function updateFileLabel(input) {
+  const label = document.getElementById('fileLabel');
+  label.textContent = input.files[0] ? `📎 ${input.files[0].name}` : '📁 Click to attach a file';
+}
+
+async function sendTransaction() {
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Processing...';
+
+  const form = document.getElementById('txForm');
+  const formData = new FormData(form);
+
+  document.getElementById('stepsContainer').innerHTML = '<div class="empty">Processing transaction...</div>';
+
+  try {
+    const res  = await fetch('/api/send_transaction', { method: 'POST', body: formData });
+    const data = await res.json();
+
+    if (data.success) {
+      renderSteps(data.steps);
+      totalTx++;
+      document.getElementById('sTx').textContent = totalTx;
+      await loadChain();
+      await loadValidators();
+    } else {
+      document.getElementById('stepsContainer').innerHTML = `<div class="empty" style="color:var(--red)">Error: ${data.error}</div>`;
+    }
+  } catch(e) {
+    document.getElementById('stepsContainer').innerHTML = `<div class="empty" style="color:var(--red)">Connection error: ${e.message}</div>`;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = 'Send → IPFS → Blockchain';
+}
+
+function renderSteps(steps) {
+  const container = document.getElementById('stepsContainer');
+  container.innerHTML = '<div class="steps"></div>';
+  const list = container.querySelector('.steps');
+
+  steps.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = `step ${s.status}`;
+    el.innerHTML = `
+      <div class="step-num">${s.icon}</div>
+      <div class="step-content">
+        <div class="step-title">${s.title}</div>
+        <div class="step-detail">${s.detail}</div>
+        ${s.sub ? `<div class="step-sub">${s.sub}</div>` : ''}
+      </div>
+      <div class="badge">✓</div>
+    `;
+    list.appendChild(el);
+    setTimeout(() => el.classList.add('visible'), i * 200);
+  });
+}
+
+async function loadChain() {
+  const res  = await fetch('/api/chain');
+  const data = await res.json();
+
+  document.getElementById('sBlocks').textContent  = data.length;
+  document.getElementById('blockPill').textContent = `Blocks: ${data.length}`;
+
+  const validEl = document.getElementById('sValid');
+  validEl.textContent = data.valid ? '✓' : '✗';
+  validEl.style.color = data.valid ? 'var(--green)' : 'var(--red)';
+
+  const vPill = document.getElementById('validPill');
+  vPill.textContent = data.valid ? '✓ Valid' : '✗ Invalid';
+  vPill.style.color = data.valid ? 'var(--green)' : 'var(--red)';
+
+  const statusEl = document.getElementById('chainStatus');
+  statusEl.className = 'chain-status ' + (data.valid ? 'valid' : 'invalid');
+  statusEl.textContent = data.valid ? '✔ Chain integrity verified — all hashes match' : '✗ Chain integrity FAILED!';
+
+  const container = document.getElementById('chainBlocks');
+  container.innerHTML = '';
+
+  data.chain.forEach((block, i) => {
+    if (i > 0) {
+      const arrow = document.createElement('div');
+      arrow.className = 'chain-arrow';
+      arrow.textContent = '→';
+      container.appendChild(arrow);
+    }
+    const el  = document.createElement('div');
+    el.className = 'cblock' + (i === 0 ? ' genesis' : '');
+    const txCount = (block.Transactions || []).length;
+    const cid = block.CID || '';
+    el.innerHTML = `
+      <div class="cb-num">BLOCK #${block.Index}</div>
+      <div class="cb-hash">${block['Block Hash'] ? block['Block Hash'].substring(0,18)+'...' : ''}</div>
+      <div class="cb-val">${block.Validator || 'Genesis'}</div>
+      ${cid !== 'GENESIS' ? `<div class="cb-cid">${cid.substring(0,16)}...</div>` : ''}
+      <div class="cb-tx">${txCount} tx${txCount !== 1 ? 's' : ''}</div>
+    `;
+    container.appendChild(el);
+  });
+}
+
+async function loadValidators() {
+  const res        = await fetch('/api/validators');
+  const validators = await res.json();
+  const container  = document.getElementById('validatorsList');
+  container.innerHTML = '';
+
+  validators.forEach(v => {
+    const el = document.createElement('div');
+    el.className = 'val';
+    el.innerHTML = `
+      <div class="val-top">
+        <span class="val-name">${v.name}</span>
+        <span class="val-stake">⬡ ${v.stake} stake</span>
+      </div>
+      <div class="val-bar-bg"><div class="val-bar" style="width:0%" data-w="${v.probability}%"></div></div>
+      <div class="val-prob">
+        <span>${v.address}</span>
+        <span>${v.probability}% chance | Selected: ${v.times_selected}x</span>
+      </div>
+    `;
+    container.appendChild(el);
+    setTimeout(() => { el.querySelector('.val-bar').style.width = v.probability + '%'; }, 100);
+  });
+}
+
+loadChain();
+loadValidators();
+</script>
+</body>
+</html>
