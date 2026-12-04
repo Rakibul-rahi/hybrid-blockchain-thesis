@@ -1,0 +1,7 @@
+part,burst_records,block_index,block_records,trigger,header_bytes,batch_bytes,batch_bytes_per_record
+block,1,113,1,time,382,1739,1739
+block,10,114,10,time,383,14621,1462
+block,50,115,50,size,383,72056,1441
+block,120,116,50,size,383,71620,1432
+block,120,117,50,size,383,71947,1439
+block,120,118,20,time,383,29443,1472

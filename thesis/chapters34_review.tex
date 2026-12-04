@@ -1,0 +1,137 @@
+% ============================================================
+% chapters34_review.tex — Chapters 3 and 4 only, for supervisor review
+%
+% Overleaf: upload this file next to chapter3.tex, chapter4.tex and the
+% 12 figure PNGs, then Menu -> Main document -> chapters34_review.tex.
+%
+% The reference list is the full list of the thesis (version 2), in the
+% same order, so the fixed citation numbers in both chapters ([5], [18],
+% ...) point to the right entries.
+% ============================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[a4paper,left=1.25in,right=1in,top=1in,bottom=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{times}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\onehalfspacing
+\titleformat{\chapter}[display]{\normalfont\Large\bfseries}{Chapter \thechapter}{8pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{0pt}{24pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\nouppercase{\rightmark}}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[R]{\thepage}}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{3cm}
+{\LARGE\bfseries Chapters 3 and 4\par}
+\vspace{0.6cm}
+{\large Methodology \quad and \quad Experiments and Results Analysis\par}
+\vspace{1.2cm}
+{\large Draft for supervisor review\par}
+\vfill
+\begin{minipage}{0.85\textwidth}\small
+This extract contains Chapters 3 and 4 of the thesis only. References to other
+chapters and sections (for example Section~1.1, Section~2.3.8 or Chapter~6) refer
+to the full thesis. Citation numbers follow the reference list of the full thesis,
+which is reproduced at the end.
+\end{minipage}
+\vspace{2cm}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoffigures
+\clearpage
+\addcontentsline{toc}{chapter}{List of Tables}
+\listoftables
+
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\setcounter{chapter}{2}   % so the chapters are numbered 3 and 4, as in the thesis
+
+\input{chapter3}
+\input{chapter4}
+
+\renewcommand{\bibname}{References}
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{References}
+
+\bibitem{reno2023} S. Reno and M. M. Haque, ``Solving blockchain trilemma using off-chain storage protocol,'' \emph{IET Information Security}, vol.~17, no.~4, pp.~681--702, 2023.
+
+\bibitem{racs} H. Abu-Libdeh, L. Princehouse, and H. Weatherspoon, ``RACS: A case for cloud storage diversity,'' in \emph{Proc. 1st ACM Symposium on Cloud Computing (SoCC '10)}, (Indianapolis, IN), pp.~229--240, June 2010.
+
+\bibitem{depsky} A. Bessani, M. Correia, B. Quaresma, F. Andr\'e, and P. Sousa, ``DepSky: Dependable and secure storage in a cloud-of-clouds,'' in \emph{Proc. 6th ACM European Conference on Computer Systems (EuroSys '11)}, (Salzburg, Austria), pp.~31--46, Apr. 2011.
+
+\bibitem{storj} Storj Labs, ``Storj: A decentralized cloud storage network framework,'' whitepaper, v3.0, Storj Labs, Oct. 2018.
+
+\bibitem{reed1960} I. S. Reed and G. Solomon, ``Polynomial codes over certain finite fields,'' \emph{Journal of the Society for Industrial and Applied Mathematics}, vol.~8, no.~2, pp.~300--304, 1960.
+
+\bibitem{shamir1979} A. Shamir, ``How to share a secret,'' \emph{Communications of the ACM}, vol.~22, no.~11, pp.~612--613, 1979.
+
+\bibitem{ipfs} J. Benet, ``IPFS -- content addressed, versioned, P2P file system,'' 2014.
+
+\bibitem{tail} J. Dean and L. A. Barroso, ``The tail at scale,'' \emph{Communications of the ACM}, vol.~56, no.~2, pp.~74--80, 2013.
+
+\bibitem{weatherspoon} H. Weatherspoon and J. D. Kubiatowicz, ``Erasure coding vs. replication: A quantitative comparison,'' in \emph{Peer-to-Peer Systems (IPTPS 2002)}, vol.~2429 of LNCS, pp.~328--337, Springer, 2002.
+
+\bibitem{azure} C. Huang, H. Simitci, Y. Xu, A. Ogus, B. Calder, P. Gopalan, J. Li, and S. Yekhanin, ``Erasure coding in Windows Azure storage,'' in \emph{Proc. USENIX Annual Technical Conference (ATC '12)}, (Boston, MA), pp.~15--26, June 2012.
+
+\bibitem{joshi} G. Joshi, Y. Liu, and E. Soljanin, ``On the delay-storage trade-off in content download from coded distributed storage systems,'' \emph{IEEE Journal on Selected Areas in Communications}, vol.~32, no.~5, pp.~989--997, 2014.
+
+\bibitem{shah} N. B. Shah, K. Lee, and K. Ramchandran, ``When do redundant requests reduce latency?,'' \emph{IEEE Transactions on Communications}, vol.~64, no.~2, pp.~715--722, 2016.
+
+\bibitem{xiang} Y. Xiang, T. Lan, V. Aggarwal, and Y.-F. R. Chen, ``Joint latency and cost optimization for erasure-coded data center storage,'' \emph{IEEE/ACM Transactions on Networking}, vol.~24, no.~4, pp.~2443--2457, 2016.
+
+\bibitem{tang} J. Tang, M. M. Jalalzai, C. Feng, Z. Xiong, and Y. Zhang, ``Latency-aware task scheduling in software-defined edge and cloud computing with erasure-coded storage systems,'' \emph{IEEE Transactions on Cloud Computing}, vol.~11, no.~2, pp.~1575--1590, 2023.
+
+\bibitem{c3} L. Suresh, M. Canini, S. Schmid, and A. Feldmann, ``C3: Cutting tail latency in cloud data stores via adaptive replica selection,'' in \emph{Proc. 12th USENIX Symposium on Networked Systems Design and Implementation (NSDI '15)}, (Oakland, CA), pp.~513--527, May 2015.
+
+\bibitem{wei} B. Wei, M. Zhong, Q. Chen, Y. Wu, and Y. Li, ``Cognitive erasure-coded data update and repair for mitigating I/O overhead,'' \emph{Computers, Materials \& Continua}, vol.~86, no.~2, pp.~1--20, 2026.
+
+\bibitem{miodek} M. Miodek, M. B\"ohmer, and T. Herfet, ``Controlling adaptive HARQ erasure coding for real-time transport under channel model mismatch,'' in \emph{Proc. 38th Euromicro Conference on Real-Time Systems (ECRTS 2026)}, vol.~375 of LIPIcs, pp.~7:1--7:24, Schloss Dagstuhl, 2026.
+
+\bibitem{shoup} V. Shoup and R. Gennaro, ``Securing threshold cryptosystems against chosen ciphertext attack,'' in \emph{Advances in Cryptology -- EUROCRYPT '98}, vol.~1403 of LNCS, pp.~1--16, Springer, 1998.
+
+\bibitem{chaum} D. Chaum and T. P. Pedersen, ``Wallet databases with observers,'' in \emph{Advances in Cryptology -- CRYPTO '92}, vol.~740 of LNCS, pp.~89--105, Springer, 1993.
+
+\bibitem{cipherguard} S. C. J. Bandara, D. M. G. S. Dissanayake, I. G. S. S. K. Karunadasa, and L. R. Samarasinghe, ``CipherGuard: A threshold cryptography framework for secure blockchain key management,'' \emph{International Journal of Research and Scientific Innovation}, vol.~13, no.~13, pp.~122--129, 2026.
+
+\bibitem{calypso} E. Kokoris-Kogias, E. C. Alp, L. Gasser, P. Jovanovic, E. Syta, and B. Ford, ``CALYPSO: Private data management for decentralized ledgers,'' \emph{Proceedings of the VLDB Endowment}, vol.~14, no.~4, pp.~586--599, 2021.
+
+\bibitem{boneh} D. Boneh, X. Boyen, and H. Shacham, ``Short group signatures,'' in \emph{Advances in Cryptology -- CRYPTO 2004}, vol.~3152 of LNCS, pp.~41--55, Springer, 2004.
+
+\bibitem{au} M. H. Au, W. Susilo, and Y. Mu, ``Constant-size dynamic k-TAA,'' in \emph{Security and Cryptography for Networks (SCN 2006)}, vol.~4116 of LNCS, pp.~111--125, Springer, 2006.
+
+\bibitem{tessaro} S. Tessaro and C. Zhu, ``Revisiting BBS signatures,'' in \emph{Advances in Cryptology -- EUROCRYPT 2023}, vol.~14008 of LNCS, pp.~691--721, Springer, 2023.
+
+\bibitem{bbsdraft} T. Looker, V. Kalos, A. Whitehead, M. Lodder, and G. M. Bernstein, ``The BBS signature scheme,'' Internet-Draft draft-irtf-cfrg-bbs-signatures-15, IRTF CFRG, Nov. 2026. Work in progress. % Re-check latest draft before submission.
+
+\bibitem{frigo} M. Frigo and a. shelat, ``Anonymous credentials from ECDSA,'' \emph{IACR Communications in Cryptology}, vol.~3, no.~1, 2026. Preprint: IACR ePrint 2024/2010.
+
+\bibitem{zhu} T. Zhu, Y. Huang, Z. Liang, M. Qin, R. Niu, Y. Ma, and Q. Feng, ``Research on an on-chain and off-chain collaborative storage method based on blockchain and IPFS,'' \emph{Future Internet}, vol.~18, no.~2, p.~92, 2026.
+
+\bibitem{capretto} M. Capretto, M. Ceresa, A. Fern\'andez Anta, P. Moreno-S\'anchez, and C. S\'anchez, ``A decentralized sequencer and data availability committee for rollups using set consensus,'' 2025.
+
+\end{thebibliography}
+
+\end{document}

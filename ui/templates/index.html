@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hybrid Blockchain — AUST CSE Thesis</title>
+<title>Low-Latency Adaptive Off-Chain Storage — AUST CSE Thesis</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -106,13 +106,13 @@ textarea { resize: vertical; min-height: 60px; }
   <div class="container">
     <div class="header-inner">
       <div>
-        <div class="logo-title">Hybrid Blockchain Demo</div>
-        <div class="logo-sub">AUST — CSE Thesis | IPFS + Filebase + Sia + PoS Consensus</div>
+        <div class="logo-title">Low-Latency Adaptive Off-Chain Storage</div>
+        <div class="logo-sub">AUST — CSE Thesis | LAJTS · TDH2 · Reed-Solomon · IPFS · Merkle-anchored batches</div>
       </div>
       <div class="status-pills">
         <a class="auth-link" href="/login">Login</a>
         <a class="auth-link primary" href="/register">Register</a>
-        <div class="pill"><span class="dot"></span> Blockchain Active</div>
+        <div class="pill"><span class="dot"></span> Node Active</div>
         <div class="pill" id="blockPill">Blocks: 1</div>
         <div class="pill" id="validPill" style="color:var(--green)">✓ Valid</div>
       </div>
@@ -122,63 +122,35 @@ textarea { resize: vertical; min-height: 60px; }
 
 <div class="container">
   <div class="grid">
-
-    <!-- Stats -->
     <div class="full">
       <div class="stats">
-        <div class="stat"><div class="stat-val" id="sBlocks">1</div><div class="stat-label">Total Blocks</div></div>
-        <div class="stat"><div class="stat-val" id="sTx">0</div><div class="stat-label">Transactions</div></div>
+        <div class="stat"><div class="stat-val" id="sBlocks">1</div><div class="stat-label">Blocks</div></div>
+        <div class="stat"><div class="stat-val" id="sRec">0</div><div class="stat-label">Records Anchored</div></div>
+        <div class="stat"><div class="stat-val" id="sPending" style="color:var(--yellow)">0</div><div class="stat-label">In Mempool</div></div>
         <div class="stat"><div class="stat-val" id="sValid" style="color:var(--green)">✓</div><div class="stat-label">Chain Valid</div></div>
-        <div class="stat"><div class="stat-val" style="color:var(--yellow)">PoS</div><div class="stat-label">Consensus</div></div>
       </div>
     </div>
 
-    <!-- Send Transaction -->
     <div class="card">
-      <div class="card-head"><span class="card-icon">⬡</span><span class="card-title">Send Transaction</span></div>
-      <div class="card-body">
-        <form id="txForm" enctype="multipart/form-data">
-          <div class="form-grid">
-            <div class="fg"><label>Sender (Alice)</label><input name="sender" value="Alice" placeholder="Alice"></div>
-            <div class="fg"><label>Receiver (Bob)</label><input name="receiver" value="Bob" placeholder="Bob"></div>
-            <div class="fg"><label>Amount (coins)</label><input name="amount" type="number" value="50" min="0"></div>
-            <div class="fg"><label>Description</label><input name="description" value="Medical record transfer" placeholder="What is this?"></div>
-            <div class="fg full">
-              <label>Attach File (optional)</label>
-              <div class="file-input-wrap">
-                <div class="file-label" id="fileLabel">📁 Click to attach a file</div>
-                <input type="file" name="file" id="fileInput" onchange="updateFileLabel(this)">
-              </div>
-            </div>
-          </div>
-          <button type="button" class="btn" id="sendBtn" onclick="sendTransaction()">
-            Send → IPFS → Blockchain
-          </button>
-        </form>
+      <div class="card-head"><span class="card-icon">⬡</span><span class="card-title">This is the node</span></div>
+      <div class="card-body" style="font-family:var(--mono);font-size:11px;line-height:1.8;color:var(--muted)">
+        The node checks file records, keeps them in a durable mempool, anchors them in batches and
+        serves them with Merkle proofs. It only ever handles <span style="color:var(--text)">public records and
+        ciphertext</span>. The key K and the plain file exist only on the user's device.<br><br>
+        <a class="auth-link primary" href="/login">Open the node dashboard</a>
       </div>
     </div>
 
-    <!-- Transaction Flow -->
     <div class="card">
-      <div class="card-head"><span class="card-icon">◈</span><span class="card-title">Transaction Flow</span></div>
-      <div class="card-body">
-        <div id="stepsContainer">
-          <div class="empty"><span class="empty-icon">◈</span>Submit a transaction to see<br>the full flow step by step</div>
-        </div>
+      <div class="card-head"><span class="card-icon">◈</span><span class="card-title">Uploading and reading files</span></div>
+      <div class="card-body" style="font-family:var(--mono);font-size:11px;line-height:1.8;color:var(--muted)">
+        Files are encrypted, split into shards, locked and read back by the separate
+        <span style="color:var(--text)">client program</span>, not by this server:<br><br>
+        <span style="color:var(--cyan)">python client_app.py</span> &nbsp;— local web UI on 127.0.0.1<br>
+        <span style="color:var(--cyan)">python client_cli.py</span> &nbsp;— command line
       </div>
     </div>
 
-    <!-- PoS Validators -->
-    <div class="card">
-      <div class="card-head"><span class="card-icon">◉</span><span class="card-title">PoS Validators</span></div>
-      <div class="card-body">
-        <div class="validators" id="validatorsList">
-          <div class="empty"><span class="empty-icon">◉</span>Loading...</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Blockchain Explorer -->
     <div class="card full">
       <div class="card-head">
         <span class="card-icon">▣</span>
@@ -186,148 +158,47 @@ textarea { resize: vertical; min-height: 60px; }
         <button onclick="loadChain()" style="margin-left:auto;background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:5px 12px;border-radius:6px;font-family:var(--mono);font-size:10px;cursor:pointer;">↺ Refresh</button>
       </div>
       <div class="card-body">
-        <div id="chainStatus" class="chain-status valid">✔ Chain integrity verified — all hashes match</div>
+        <div id="chainStatus" class="chain-status valid">Loading...</div>
         <div class="chain-scroll">
           <div class="chain-blocks" id="chainBlocks"><div class="empty">Loading chain...</div></div>
         </div>
       </div>
     </div>
-
   </div>
 </div>
 
 <script>
-let totalTx = 0;
-
-function updateFileLabel(input) {
-  const label = document.getElementById('fileLabel');
-  label.textContent = input.files[0] ? `📎 ${input.files[0].name}` : '📁 Click to attach a file';
-}
-
-async function sendTransaction() {
-  const btn = document.getElementById('sendBtn');
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span>Processing...';
-
-  const form = document.getElementById('txForm');
-  const formData = new FormData(form);
-
-  document.getElementById('stepsContainer').innerHTML = '<div class="empty">Processing transaction...</div>';
-
-  try {
-    const res  = await fetch('/api/send_transaction', { method: 'POST', body: formData });
-    const data = await res.json();
-
-    if (data.success) {
-      renderSteps(data.steps);
-      totalTx++;
-      document.getElementById('sTx').textContent = totalTx;
-      await loadChain();
-      await loadValidators();
-    } else {
-      document.getElementById('stepsContainer').innerHTML = `<div class="empty" style="color:var(--red)">Error: ${data.error}</div>`;
-    }
-  } catch(e) {
-    document.getElementById('stepsContainer').innerHTML = `<div class="empty" style="color:var(--red)">Connection error: ${e.message}</div>`;
-  }
-
-  btn.disabled = false;
-  btn.innerHTML = 'Send → IPFS → Blockchain';
-}
-
-function renderSteps(steps) {
-  const container = document.getElementById('stepsContainer');
-  container.innerHTML = '<div class="steps"></div>';
-  const list = container.querySelector('.steps');
-
-  steps.forEach((s, i) => {
-    const el = document.createElement('div');
-    el.className = `step ${s.status}`;
-    el.innerHTML = `
-      <div class="step-num">${s.icon}</div>
-      <div class="step-content">
-        <div class="step-title">${s.title}</div>
-        <div class="step-detail">${s.detail}</div>
-        ${s.sub ? `<div class="step-sub">${s.sub}</div>` : ''}
-      </div>
-      <div class="badge">✓</div>
-    `;
-    list.appendChild(el);
-    setTimeout(() => el.classList.add('visible'), i * 200);
-  });
-}
-
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 async function loadChain() {
-  const res  = await fetch('/api/chain');
-  const data = await res.json();
-
-  document.getElementById('sBlocks').textContent  = data.length;
-  document.getElementById('blockPill').textContent = `Blocks: ${data.length}`;
-
-  const validEl = document.getElementById('sValid');
-  validEl.textContent = data.valid ? '✓' : '✗';
-  validEl.style.color = data.valid ? 'var(--green)' : 'var(--red)';
-
-  const vPill = document.getElementById('validPill');
-  vPill.textContent = data.valid ? '✓ Valid' : '✗ Invalid';
-  vPill.style.color = data.valid ? 'var(--green)' : 'var(--red)';
-
-  const statusEl = document.getElementById('chainStatus');
-  statusEl.className = 'chain-status ' + (data.valid ? 'valid' : 'invalid');
-  statusEl.textContent = data.valid ? '✔ Chain integrity verified — all hashes match' : '✗ Chain integrity FAILED!';
-
-  const container = document.getElementById('chainBlocks');
-  container.innerHTML = '';
-
-  data.chain.forEach((block, i) => {
-    if (i > 0) {
-      const arrow = document.createElement('div');
-      arrow.className = 'chain-arrow';
-      arrow.textContent = '→';
-      container.appendChild(arrow);
-    }
-    const el  = document.createElement('div');
-    el.className = 'cblock' + (i === 0 ? ' genesis' : '');
-    const txCount = (block.Transactions || []).length;
-    const cid = block.CID || '';
-    el.innerHTML = `
-      <div class="cb-num">BLOCK #${block.Index}</div>
-      <div class="cb-hash">${block['Block Hash'] ? block['Block Hash'].substring(0,18)+'...' : ''}</div>
-      <div class="cb-val">${block.Validator || 'Genesis'}</div>
-      ${cid !== 'GENESIS' ? `<div class="cb-cid">${cid.substring(0,16)}...</div>` : ''}
-      <div class="cb-tx">${txCount} tx${txCount !== 1 ? 's' : ''}</div>
-    `;
-    container.appendChild(el);
-  });
+  try {
+    const data = await (await fetch('/api/chain')).json();
+    const m    = await (await fetch('/api/metrics')).json();
+    document.getElementById('sBlocks').textContent  = data.length;
+    document.getElementById('sRec').textContent     = m.records_anchored;
+    document.getElementById('sPending').textContent = m.records_pending;
+    document.getElementById('sValid').textContent   = data.valid ? '✓' : '✗';
+    document.getElementById('blockPill').textContent = 'Blocks: ' + data.length;
+    document.getElementById('validPill').textContent = data.valid ? '✓ Valid' : '✗ Invalid';
+    const st = document.getElementById('chainStatus');
+    st.className = 'chain-status ' + (data.valid ? 'valid' : 'invalid');
+    st.textContent = data.valid ? '✔ Chain integrity verified — every block hash recomputes and links' : '✗ Chain integrity FAILED';
+    const c = document.getElementById('chainBlocks'); c.innerHTML = '';
+    data.chain.forEach((b, i) => {
+      if (i > 0) { const a = document.createElement('div'); a.className = 'chain-arrow'; a.textContent = '→'; c.appendChild(a); }
+      const el = document.createElement('div');
+      el.className = 'cblock' + (i === 0 ? ' genesis' : '');
+      el.innerHTML = '<div class="cb-num">BLOCK #' + b.Index + (i === 0 ? ' · GENESIS' : '') + '</div>' +
+        '<div class="cb-hash">' + esc((b['Block Hash'] || '').substring(0, 18)) + '…</div>' +
+        '<div class="cb-val">' + esc(b.Validator) + '</div>' +
+        (i ? '<div class="cb-cid">' + esc(b['Batch CID'].substring(0, 16)) + '…</div>' : '') +
+        '<div class="cb-tx">' + b['Record Count'] + ' record(s)</div>';
+      c.appendChild(el);
+    });
+  } catch (e) {
+    document.getElementById('chainBlocks').innerHTML = '<div class="empty" style="color:var(--red)">Failed to load chain</div>';
+  }
 }
-
-async function loadValidators() {
-  const res        = await fetch('/api/validators');
-  const validators = await res.json();
-  const container  = document.getElementById('validatorsList');
-  container.innerHTML = '';
-
-  validators.forEach(v => {
-    const el = document.createElement('div');
-    el.className = 'val';
-    el.innerHTML = `
-      <div class="val-top">
-        <span class="val-name">${v.name}</span>
-        <span class="val-stake">⬡ ${v.stake} stake</span>
-      </div>
-      <div class="val-bar-bg"><div class="val-bar" style="width:0%" data-w="${v.probability}%"></div></div>
-      <div class="val-prob">
-        <span>${v.address}</span>
-        <span>${v.probability}% chance | Selected: ${v.times_selected}x</span>
-      </div>
-    `;
-    container.appendChild(el);
-    setTimeout(() => { el.querySelector('.val-bar').style.width = v.probability + '%'; }, 100);
-  });
-}
-
-loadChain();
-loadValidators();
+loadChain(); setInterval(loadChain, 5000);
 </script>
 </body>
 </html>

@@ -3,167 +3,38 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard — Hybrid Blockchain</title>
+<title>Node Dashboard — Low-Latency Adaptive Off-Chain Storage</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
 <style>
-:root{--bg:#050810;--surface:#0c1020;--surface2:#111827;--border:#1e2d4a;--blue:#1d6ef5;--blue-glow:#1d6ef540;--cyan:#00d4ff;--green:#00ff88;--yellow:#ffd900;--red:#ff4757;--purple:#a855f7;--text:#e8edf5;--muted:#5a6a85;--mono:'Space Mono',monospace;--sans:'Syne',sans-serif}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh}
-body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(29,110,245,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(29,110,245,0.04) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
-.container{max-width:1300px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
-header{border-bottom:1px solid var(--border);padding:12px 0;background:rgba(5,8,16,0.97);backdrop-filter:blur(12px);position:sticky;top:0;z-index:100}
-.header-inner{display:flex;align-items:center;justify-content:space-between}
-.logo-title{font-size:12px;font-weight:800;color:var(--cyan);letter-spacing:0.1em;text-transform:uppercase}
-.user-info{display:flex;align-items:center;gap:10px}
-.user-name{font-size:12px;font-weight:700}
-.wallet{font-family:var(--mono);font-size:9px;color:var(--muted)}
-.logout-btn{background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:4px 10px;border-radius:6px;font-family:var(--mono);font-size:9px;cursor:pointer;text-decoration:none;transition:all 0.2s}
-.logout-btn:hover{border-color:var(--red);color:var(--red)}
-.tabs{display:flex;gap:2px;padding:14px 0 0;border-bottom:1px solid var(--border);margin-bottom:18px;flex-wrap:wrap}
-.tab{padding:7px 15px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s;white-space:nowrap}
-.tab.active{color:var(--cyan);border-bottom-color:var(--cyan)}
-.tab-content{display:none}
-.tab-content.active{display:block}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
-.full{grid-column:1/-1}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:11px;overflow:hidden}
-.card-head{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px;background:rgba(29,110,245,0.05)}
-.card-icon{font-size:13px}
-.card-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--cyan)}
-.card-body{padding:14px}
-.fg{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-label{font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);font-family:var(--mono)}
-input,select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:6px;font-family:var(--mono);font-size:10px;outline:none;transition:border-color 0.2s}
-input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-glow)}
-textarea{resize:vertical;min-height:55px;font-size:9px}
-select option{background:var(--surface2)}
-.file-wrap{position:relative}
-.file-wrap input[type="file"]{opacity:0;position:absolute;inset:0;cursor:pointer}
-.file-label{display:block;padding:7px 10px;background:var(--surface2);border:1px dashed var(--border);border-radius:6px;font-family:var(--mono);font-size:9px;color:var(--muted);text-align:center;cursor:pointer}
-.file-label:hover{border-color:var(--blue);color:var(--text)}
-.btn{width:100%;padding:10px;background:var(--blue);border:none;border-radius:7px;color:#fff;font-family:var(--sans);font-size:11px;font-weight:700;cursor:pointer;transition:all 0.2s;margin-top:5px}
-.btn:hover{background:#2a7aff;transform:translateY(-1px)}
-.btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
-.steps{display:flex;flex-direction:column;gap:6px}
-.step{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:9px 11px;display:flex;gap:9px;opacity:0;transform:translateY(8px);transition:all 0.35s ease}
-.step.visible{opacity:1;transform:translateY(0)}
-.step.success{border-left:3px solid var(--green)}
-.step.warn{border-left:3px solid var(--yellow)}
-.step.info{border-left:3px solid var(--blue)}
-.step-num{width:24px;height:24px;border-radius:5px;background:rgba(29,110,245,0.15);border:1px solid var(--blue);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
-.step-content{flex:1}
-.step-title{font-size:10px;font-weight:700;margin-bottom:2px}
-.step-detail{font-family:var(--mono);font-size:9px;color:var(--cyan);word-break:break-all}
-.step-sub{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:2px}
-.badge{font-family:var(--mono);font-size:8px;padding:2px 5px;border-radius:3px;background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.3);align-self:flex-start;white-space:nowrap}
-.sig-badge{font-family:var(--mono);font-size:8px;padding:2px 6px;border-radius:3px;display:inline-block;margin-left:5px}
-.sig-badge.verified{background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.3)}
-.sig-badge.unsigned{background:rgba(90,106,133,0.2);color:var(--muted);border:1px solid rgba(90,106,133,0.3)}
-.sig-badge.invalid{background:rgba(255,71,87,0.1);color:var(--red);border:1px solid rgba(255,71,87,0.3)}
-.empty{text-align:center;padding:24px 14px;color:var(--muted);font-family:var(--mono);font-size:10px}
-.empty-icon{font-size:22px;margin-bottom:7px;opacity:0.3;display:block}
-.tx-list{display:flex;flex-direction:column;gap:7px;max-height:540px;overflow-y:auto}
-.tx-item{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px}
-.tx-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;flex-wrap:wrap;gap:4px}
-.tx-route{font-size:11px;font-weight:700}
-.tx-amount{font-family:var(--mono);font-size:10px;color:var(--yellow)}
-.tx-detail{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:2px}
-.tx-cid{font-family:var(--mono);font-size:8px;color:var(--cyan);margin-top:2px;word-break:break-all}
-.tx-hash{font-family:var(--mono);font-size:8px;color:var(--yellow);margin-top:2px;word-break:break-all}
-.tx-file{font-family:var(--mono);font-size:9px;color:var(--yellow);margin-top:2px}
-.tx-actions{display:flex;gap:5px;align-items:center;margin-top:7px;flex-wrap:wrap}
-.tx-badge{display:inline-block;font-family:var(--mono);font-size:8px;padding:2px 6px;border-radius:3px}
-.tx-badge.sent{background:rgba(29,110,245,0.1);color:var(--blue);border:1px solid rgba(29,110,245,0.3)}
-.tx-badge.received{background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.3)}
-.small-btn{display:inline-block;padding:3px 9px;border-radius:4px;font-family:var(--mono);font-size:8px;cursor:pointer;transition:all 0.2s;border:none}
-.dl-btn{background:rgba(0,212,255,0.1);color:var(--cyan);border:1px solid rgba(0,212,255,0.3)}
-.dl-btn:hover{background:rgba(0,212,255,0.2)}
-.vf-btn{background:rgba(255,217,0,0.1);color:var(--yellow);border:1px solid rgba(255,217,0,0.3)}
-.vf-btn:hover{background:rgba(255,217,0,0.2)}
-.small-btn:disabled{opacity:0.5;cursor:not-allowed}
-.val-item{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:7px}
-.val-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:4px}
-.val-name{font-size:12px;font-weight:700}
-.val-stake{font-family:var(--mono);font-size:10px;color:var(--yellow)}
-.val-bar-bg{background:var(--border);border-radius:3px;height:4px;overflow:hidden}
-.val-bar{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width 1s ease}
-.val-meta{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:5px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
-.val-meta-item{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:4px 6px}
-.val-meta-label{color:var(--muted);font-size:7px;text-transform:uppercase}
-.val-meta-val{color:var(--text);font-size:10px;font-weight:700;margin-top:1px}
-.reward-badge{font-family:var(--mono);font-size:8px;padding:2px 6px;border-radius:3px;background:rgba(255,217,0,0.1);color:var(--yellow);border:1px solid rgba(255,217,0,0.3)}
-.chain-scroll{overflow-x:auto;padding-bottom:8px}
-.chain-blocks{display:flex;gap:8px;align-items:center;min-width:max-content;padding:4px 0}
-.chain-arrow{color:var(--blue);font-size:14px;flex-shrink:0}
-.cblock{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:10px;min-width:148px;cursor:pointer;transition:all 0.2s;user-select:none}
-.cblock:hover{border-color:var(--blue);background:rgba(29,110,245,0.05);transform:translateY(-2px);box-shadow:0 4px 16px rgba(29,110,245,0.15)}
-.cblock.genesis{border-color:var(--yellow)}
-.cblock.genesis:hover{border-color:var(--yellow);box-shadow:0 4px 16px rgba(255,217,0,0.15)}
-.cb-num{font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:3px}
-.cb-hash{font-family:var(--mono);font-size:8px;color:var(--cyan);word-break:break-all;margin-bottom:3px}
-.cb-val{font-size:10px;font-weight:700;margin-bottom:2px}
-.cb-cid{font-family:var(--mono);font-size:8px;color:var(--yellow);margin-top:2px;word-break:break-all}
-.cb-tx{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:2px}
-.cb-click{font-family:var(--mono);font-size:7px;color:var(--blue);margin-top:5px;text-align:center;opacity:0.7}
-.chain-status{display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:6px;margin-bottom:12px;font-family:var(--mono);font-size:10px}
-.chain-status.valid{background:rgba(0,255,136,0.07);border:1px solid rgba(0,255,136,0.2);color:var(--green)}
-.chain-status.invalid{background:rgba(255,71,87,0.07);border:1px solid rgba(255,71,87,0.2);color:var(--red)}
-.audit-item{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:9px 11px;margin-bottom:5px;display:flex;align-items:flex-start;gap:10px}
-.audit-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:3px}
-.audit-body{flex:1}
-.audit-action{font-family:var(--mono);font-size:10px;font-weight:700}
-.audit-detail{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:2px}
-.audit-time{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:2px}
-.spinner{display:inline-block;width:10px;height:10px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;margin-right:4px}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-/* Metrics */
-.metrics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:16px}
-.metric-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px}
-.metric-label{font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px}
-.metric-val{font-size:22px;font-weight:800;font-family:var(--mono)}
-.metric-sub{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:3px}
-.metric-card.blue .metric-val{color:var(--blue)}
-.metric-card.cyan .metric-val{color:var(--cyan)}
-.metric-card.green .metric-val{color:var(--green)}
-.metric-card.yellow .metric-val{color:var(--yellow)}
-.metric-card.purple .metric-val{color:var(--purple)}
-.metric-card.red .metric-val{color:var(--red)}
-.metrics-note{font-family:var(--mono);font-size:9px;color:var(--muted);text-align:center;margin-top:8px}
-
-/* Modal */
-.modal-overlay{position:fixed;inset:0;background:rgba(5,8,16,0.85);backdrop-filter:blur(6px);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px}
-.modal-overlay.open{display:flex}
-.modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;max-width:680px;width:100%;max-height:90vh;overflow-y:auto;position:relative}
-.modal-close{position:absolute;top:14px;right:14px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);width:28px;height:28px;border-radius:6px;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
-.modal-close:hover{border-color:var(--red);color:var(--red)}
-.modal-title{font-size:14px;font-weight:800;color:var(--cyan);margin-bottom:4px}
-.modal-sub{font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:18px}
-.modal-section{margin-bottom:14px}
-.modal-label{font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:4px}
-.modal-val{font-family:var(--mono);font-size:10px;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:8px 10px;word-break:break-all;line-height:1.5}
-.modal-val.hash{color:var(--cyan)}
-.modal-val.cid{color:var(--yellow)}
-.modal-val.sig{color:var(--purple)}
-.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.modal-tx-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-.modal-tx-item{background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:8px 10px}
-.modal-tx-route{font-size:10px;font-weight:700;margin-bottom:3px}
-.modal-tx-detail{font-family:var(--mono);font-size:9px;color:var(--muted)}
-.modal-tx-hash{font-family:var(--mono);font-size:8px;color:var(--yellow);margin-top:2px;word-break:break-all}
-.modal-tx-sig{font-family:var(--mono);font-size:8px;margin-top:3px}
+table.t{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:10px}
+table.t th{text-align:left;color:var(--muted);font-size:8px;text-transform:uppercase;letter-spacing:.07em;padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+table.t td{padding:6px 8px;border-bottom:1px solid rgba(30,45,74,.5);white-space:nowrap}
+table.t tr.win td{background:rgba(0,255,136,.06)}
+table.t tr.dim td{color:var(--muted)}
+.scroll-x{overflow-x:auto}
+.tag{font-family:var(--mono);font-size:8px;padding:2px 6px;border-radius:3px;border:1px solid var(--border);color:var(--muted)}
+.tag.ok{color:var(--green);border-color:rgba(0,255,136,.3);background:rgba(0,255,136,.08)}
+.tag.bad{color:var(--red);border-color:rgba(255,71,87,.3);background:rgba(255,71,87,.08)}
+.tag.warn{color:var(--yellow);border-color:rgba(255,217,0,.3);background:rgba(255,217,0,.08)}
+.tag.info{color:var(--cyan);border-color:rgba(0,212,255,.3);background:rgba(0,212,255,.08)}
+.note{background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--cyan);border-radius:8px;padding:12px 14px;font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.7;margin-bottom:14px}
+.note b{color:var(--text)} .note code{color:var(--cyan)}
+.mini-btn{background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:3px 9px;border-radius:4px;font-family:var(--mono);font-size:9px;cursor:pointer}
+.mini-btn:hover{border-color:var(--blue);color:var(--text)}
+.h{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--cyan);margin:16px 0 8px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
   <div class="container">
     <div class="header-inner">
-      <div class="logo-title">Hybrid Blockchain — AUST CSE</div>
+      <div class="logo-title">Node — Low-Latency Adaptive Off-Chain Storage</div>
       <div class="user-info">
         <div>
           <div class="user-name">{{ user.name }}</div>
-          <div class="wallet">{{ user.wallet_address[:24] }}...</div>
+          <div class="wallet">{{ user.email }}</div>
         </div>
         <a href="/logout" class="logout-btn">Logout</a>
       </div>
@@ -173,693 +44,300 @@ select option{background:var(--surface2)}
 
 <div class="container">
   <div class="tabs">
-    <div class="tab active" data-tab="send">⬡ Send</div>
-    <div class="tab" data-tab="transactions">📋 Transactions</div>
+    <div class="tab active" data-tab="overview">⬡ Overview</div>
+    <div class="tab" data-tab="records">📋 Records</div>
     <div class="tab" data-tab="explorer">▣ Explorer</div>
+    <div class="tab" data-tab="testbed">◎ Testbed</div>
+    <div class="tab" data-tab="lajts">◈ LAJTS</div>
     <div class="tab" data-tab="validators">◉ Validators</div>
     <div class="tab" data-tab="audit">📜 Audit Log</div>
     <div class="tab" data-tab="metrics">📊 Metrics</div>
   </div>
 
-  <!-- SEND TAB -->
-  <div class="tab-content active" id="tab-send">
+  <!-- OVERVIEW -->
+  <div class="tab-content active" id="tab-overview">
+    <div class="note">
+      <b>This is the node.</b> It checks file records, keeps them in a durable mempool, anchors them in
+      batches and serves them with Merkle proofs. It handles <b>public records and ciphertext only</b>:
+      the key K and the plain file never reach it, so there is no upload or download here.<br>
+      Files are encrypted, split, locked and read back by the separate <b>client program</b> on the user's
+      own device: <code>python client_app.py</code> → <code>http://127.0.0.1:{{ client_port }}</code>, or <code>python client_cli.py</code>.
+    </div>
     <div class="grid">
       <div class="card">
-        <div class="card-head"><span class="card-icon">⬡</span><span class="card-title">Send Transaction</span></div>
+        <div class="card-head"><span class="card-icon">⬡</span><span class="card-title">Mempool — dual-trigger batching</span></div>
         <div class="card-body">
-          <form id="txForm" enctype="multipart/form-data">
-            <div class="fg">
-              <label>Send To</label>
-              <select name="receiver_email" id="receiverSelect"><option value="">Loading...</option></select>
-            </div>
-            <div class="form-grid">
-              <div class="fg"><label>Amount (coins)</label><input name="amount" type="number" value="50" min="0.01" step="0.01"></div>
-              <div class="fg"><label>Description</label><input name="description" placeholder="What is this for?"></div>
-            </div>
-            <div class="fg">
-              <label>Attach File (optional)</label>
-              <div class="file-wrap">
-                <div class="file-label" id="fileLabel">📁 Click to attach file</div>
-                <input type="file" name="file" onchange="updateFileLabel(this)">
-              </div>
-            </div>
-            <div class="fg">
-              <label>Private Key (optional — for ECDSA Digital Signature)</label>
-              <textarea name="private_key" placeholder="Paste your ECDSA private key here to sign this transaction. Get it from your wallet.pdf downloaded at registration."></textarea>
-            </div>
-            <button type="button" class="btn" id="sendBtn" onclick="sendTransaction()">
-              Send → AES-256 Encrypt → IPFS → PoS Blockchain
-            </button>
-          </form>
-          <!-- Mempool Status -->
-          <div id="mempoolWidget" style="margin-top:14px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <span style="font-size:11px;font-weight:700;color:var(--cyan);text-transform:uppercase;letter-spacing:0.08em;">⬡ Mempool Status</span>
-              <span id="mempoolBadge" style="font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:4px;background:rgba(255,217,0,0.1);color:var(--yellow);border:1px solid rgba(255,217,0,0.3);">0/5 txs</span>
-            </div>
-            <div style="background:var(--border);border-radius:4px;height:8px;overflow:hidden;margin-bottom:6px;">
-              <div id="mempoolBar" style="height:100%;border-radius:4px;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0%;transition:width 0.5s ease;"></div>
-            </div>
-            <div id="mempoolInfo" style="font-family:var(--mono);font-size:9px;color:var(--muted);">Block triggers at 5 transactions or 1MB</div>
-            <div id="mempoolTxList" style="margin-top:8px;display:flex;flex-direction:column;gap:4px;max-height:100px;overflow-y:auto;"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span id="mpInfo" style="font-family:var(--mono);font-size:10px;color:var(--muted)">Loading...</span>
+            <span id="mpBadge" class="tag warn">0</span>
           </div>
-          <!-- Balance -->
-          <div style="margin-top:10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px;display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:11px;color:var(--muted);font-family:var(--mono);">Your Balance</span>
-            <span id="userBalance" style="font-size:16px;font-weight:800;color:var(--yellow);font-family:var(--mono);">Loading...</span>
+          <label>Records waiting (closes at B)</label>
+          <div style="background:var(--border);border-radius:4px;height:8px;overflow:hidden;margin:4px 0 10px">
+            <div id="mpBarB" style="height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0%;transition:width .4s"></div>
           </div>
+          <label>Oldest record's wait (closes at Delta)</label>
+          <div style="background:var(--border);border-radius:4px;height:8px;overflow:hidden;margin:4px 0 10px">
+            <div id="mpBarD" style="height:100%;background:linear-gradient(90deg,var(--yellow),var(--red));width:0%;transition:width .4s"></div>
+          </div>
+          <div id="mpList" style="font-family:var(--mono);font-size:9px;color:var(--muted)"></div>
+          <div id="mpLast" style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:8px"></div>
         </div>
       </div>
       <div class="card">
-        <div class="card-head"><span class="card-icon">◈</span><span class="card-title">Transaction Pipeline</span></div>
+        <div class="card-head"><span class="card-icon">◈</span><span class="card-title">Who can see what</span></div>
         <div class="card-body">
-          <div id="stepsContainer"><div class="empty"><span class="empty-icon">◈</span>Submit a transaction to see the full pipeline</div></div>
+          <div class="scroll-x"><table class="t">
+            <tr><th>Party</th><th>Can see</th><th>Must never see</th></tr>
+            <tr><td>Client (user's device)</td><td>everything about its own file</td><td>—</td></tr>
+            <tr><td><b style="color:var(--cyan)">Node (this server)</b></td><td>public records, ciphertext</td><td>K and the plain file</td></tr>
+            <tr><td>Storage providers</td><td>one ciphertext shard</td><td>K and the plain file</td></tr>
+            <tr><td>Authorities (m)</td><td>record, proof, own share</td><td>K (fewer than t cannot rebuild it)</td></tr>
+            <tr><td>Credential issuer</td><td>who it issued to</td><td>which files a holder reads</td></tr>
+            <tr><td>Blockchain</td><td>hashes only</td><td>any file content</td></tr>
+          </table></div>
         </div>
       </div>
     </div>
-  </div>
-
-  <!-- TRANSACTIONS TAB -->
-  <div class="tab-content" id="tab-transactions">
-    <div class="card full">
-      <div class="card-head">
-        <span class="card-icon">📋</span><span class="card-title">My Transactions</span>
-        <button onclick="loadTransactions()" style="margin-left:auto;background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:3px 9px;border-radius:4px;font-family:var(--mono);font-size:9px;cursor:pointer">↺ Refresh</button>
-      </div>
-      <div class="card-body"><div class="tx-list" id="txList"><div class="empty">Loading...</div></div></div>
+    <div class="card">
+      <div class="card-head"><span class="card-icon">📋</span><span class="card-title">Latest records</span></div>
+      <div class="card-body"><div class="scroll-x" id="ovRecords"><div class="empty">Loading...</div></div></div>
     </div>
   </div>
 
-  <!-- EXPLORER TAB -->
+  <!-- RECORDS -->
+  <div class="tab-content" id="tab-records">
+    <div class="card full">
+      <div class="card-head"><span class="card-icon">📋</span><span class="card-title">File records (public)</span>
+        <button onclick="loadRecords()" class="mini-btn" style="margin-left:auto">↺ Refresh</button></div>
+      <div class="card-body"><div class="scroll-x" id="recList"><div class="empty">Loading...</div></div></div>
+    </div>
+  </div>
+
+  <!-- EXPLORER -->
   <div class="tab-content" id="tab-explorer">
     <div class="card full">
-      <div class="card-head">
-        <span class="card-icon">▣</span><span class="card-title">Blockchain Explorer</span>
-        <span style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-left:8px">Click any block for full details</span>
-        <button onclick="loadChain()" style="margin-left:auto;background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:3px 9px;border-radius:4px;font-family:var(--mono);font-size:9px;cursor:pointer">↺ Refresh</button>
-      </div>
+      <div class="card-head"><span class="card-icon">▣</span><span class="card-title">Blockchain Explorer</span>
+        <span style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-left:8px">one small anchor per batch — click a block</span>
+        <button onclick="loadChain()" class="mini-btn" style="margin-left:auto">↺ Refresh</button></div>
       <div class="card-body">
-        <div id="chainStatus" class="chain-status valid">✔ Chain integrity verified</div>
+        <div id="chainStatus" class="chain-status valid">Loading...</div>
         <div class="chain-scroll"><div class="chain-blocks" id="chainBlocks"><div class="empty">Loading...</div></div></div>
       </div>
     </div>
   </div>
 
-  <!-- VALIDATORS TAB -->
+  <!-- TESTBED -->
+  <div class="tab-content" id="tab-testbed">
+    <div class="card full">
+      <div class="card-head"><span class="card-icon">◎</span><span class="card-title">Testbed telemetry (node's view)</span>
+        <button onclick="refreshTelemetry(this)" class="mini-btn" style="margin-left:auto">⟳ Probe now</button></div>
+      <div class="card-body" id="testbedBody"><div class="empty">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- LAJTS -->
+  <div class="tab-content" id="tab-lajts">
+    <div class="card full">
+      <div class="card-head"><span class="card-icon">◈</span><span class="card-title">LAJTS — Latency-Aware Joint Threshold Selector</span>
+        <select id="lajtsClass" onchange="loadLajts()" style="width:auto;margin-left:auto"></select></div>
+      <div class="card-body" id="lajtsBody"><div class="empty">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- VALIDATORS -->
   <div class="tab-content" id="tab-validators">
     <div class="card full">
-      <div class="card-head"><span class="card-icon">◉</span><span class="card-title">PoS Validators &amp; Rewards</span></div>
+      <div class="card-head"><span class="card-icon">◉</span><span class="card-title">PoS Validators (existing infrastructure, not the contribution)</span></div>
       <div class="card-body"><div id="validatorsList"><div class="empty">Loading...</div></div></div>
     </div>
   </div>
 
-  <!-- AUDIT TAB -->
+  <!-- AUDIT -->
   <div class="tab-content" id="tab-audit">
     <div class="card full">
-      <div class="card-head">
-        <span class="card-icon">📜</span><span class="card-title">Audit Log</span>
-        <button onclick="loadAuditLog()" style="margin-left:auto;background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:3px 9px;border-radius:4px;font-family:var(--mono);font-size:9px;cursor:pointer">↺ Refresh</button>
-      </div>
+      <div class="card-head"><span class="card-icon">📜</span><span class="card-title">Audit Log</span>
+        <button onclick="loadAuditLog()" class="mini-btn" style="margin-left:auto">↺ Refresh</button></div>
       <div class="card-body"><div id="auditList"><div class="empty">Loading...</div></div></div>
     </div>
   </div>
 
-  <!-- METRICS TAB -->
+  <!-- METRICS -->
   <div class="tab-content" id="tab-metrics">
     <div class="card full">
-      <div class="card-head">
-        <span class="card-icon">📊</span><span class="card-title">Performance Metrics — Thesis Evaluation</span>
-        <button onclick="loadMetrics()" style="margin-left:auto;background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:3px 9px;border-radius:4px;font-family:var(--mono);font-size:9px;cursor:pointer">↺ Refresh</button>
-      </div>
-      <div class="card-body" id="metricsBody">
-        <div class="empty">Loading metrics...</div>
-      </div>
+      <div class="card-head"><span class="card-icon">📊</span><span class="card-title">Node metrics</span>
+        <button onclick="loadMetrics()" class="mini-btn" style="margin-left:auto">↺ Refresh</button></div>
+      <div class="card-body" id="metricsBody"><div class="empty">Loading...</div></div>
     </div>
   </div>
 </div>
 
-<!-- BLOCK DETAIL MODAL -->
-<div class="modal-overlay" id="blockModal" onclick="closeModal(event)">
-  <div class="modal" id="modalContent">
+<div class="modal-overlay" id="blockModal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal">
     <button class="modal-close" onclick="document.getElementById('blockModal').classList.remove('open')">✕</button>
-    <div class="modal-title" id="modalTitle">Block Details</div>
+    <div class="modal-title" id="modalTitle"></div>
     <div class="modal-sub" id="modalSub"></div>
     <div id="modalBody"></div>
   </div>
 </div>
 
 <script>
-const currentUserEmail = "{{ user.email }}";
+const $ = id => document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function short(s,n){s=String(s||'');return s.length>n?s.slice(0,n)+'…':s;}
+function ms(v){return v==null?'—':(v*1000).toFixed(1)+' ms';}
+function when(t){return new Date(t*1000).toLocaleString();}
+function cfg(r){return '('+r.k+','+r.n+') + ('+r.t+','+r.m+')';}
+async function getJSON(url,opts){const r=await fetch(url,opts);return r.json();}
 
-// Tab switching
-document.querySelectorAll('.tab').forEach(tab => {
-  tab.addEventListener('click', function() {
-    const name = this.dataset.tab;
-    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.getElementById('tab-' + name).classList.add('active');
-    this.classList.add('active');
-    if (name === 'transactions') loadTransactions();
-    if (name === 'explorer')     loadChain();
-    if (name === 'validators')   loadValidators();
-    if (name === 'audit')        loadAuditLog();
-    if (name === 'metrics')      loadMetrics();
-  });
-});
+const loaders = {overview:loadOverview, records:loadRecords, explorer:loadChain, testbed:loadTestbed,
+                 lajts:loadLajts, validators:loadValidators, audit:loadAuditLog, metrics:loadMetrics};
+document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', function(){
+  document.querySelectorAll('.tab-content,.tab').forEach(t => t.classList.remove('active'));
+  $('tab-'+this.dataset.tab).classList.add('active'); this.classList.add('active');
+  loaders[this.dataset.tab]();
+}));
 
-function updateFileLabel(input) {
-  document.getElementById('fileLabel').textContent =
-    input.files[0] ? '📎 ' + input.files[0].name : '📁 Click to attach file';
+// ── Overview ─────────────────────────────────────────────
+function recordTable(rows){
+  if(!rows.length) return '<div class="empty"><span class="empty-icon">📋</span>No records yet. Upload a file with the client program.</div>';
+  return '<table class="t"><tr><th>File ID</th><th>Status</th><th>(k,n) + (t,m)</th><th>Ciphertext</th><th>Endpoints</th><th>Owner key</th><th>Policy ID</th><th>Admitted</th></tr>' +
+    rows.map(e => '<tr><td style="color:var(--cyan)">'+esc(short(e.file_id,16))+'</td>' +
+      '<td>'+(e.status==='anchored' ? '<span class="tag ok">anchored · block #'+e.block_index+'</span>' : '<span class="tag warn">mempool · receipt only</span>')+'</td>' +
+      '<td>'+cfg(e.record)+'</td><td>'+e.record.size.toLocaleString()+' B</td>' +
+      '<td>'+esc(e.record.shards.map(s=>s.e).join(', '))+'</td>' +
+      '<td>'+esc(short(e.record.owner_pk,14))+'</td><td>'+esc(short(e.record.policy_id,12))+'</td>' +
+      '<td>'+when(e.admitted_at)+'</td></tr>').join('') + '</table>';
 }
-
-async function loadUsers() {
-  try {
-    const res   = await fetch('/api/users');
-    const users = await res.json();
-    const sel   = document.getElementById('receiverSelect');
-    sel.innerHTML = '<option value="">— Select receiver —</option>';
-    users.forEach(u => {
-      const o = document.createElement('option');
-      o.value = u.email;
-      o.textContent = u.name + ' (' + u.email + ')';
-      sel.appendChild(o);
-    });
-  } catch(e) { console.error(e); }
+async function loadOverview(){
+  try{
+    const m = await getJSON('/api/mempool_status');
+    $('mpBadge').textContent = m.pending_count+' / '+m.threshold+' records';
+    $('mpBarB').style.width = Math.min(100, m.pending_count/m.threshold*100)+'%';
+    $('mpBarD').style.width = Math.min(100, m.oldest_wait_s/m.delta_s*100)+'%';
+    $('mpInfo').textContent = 'Batch closes at B = '+m.threshold+' records OR Delta = '+m.delta_s+' s, whichever comes first';
+    $('mpList').innerHTML = m.records.map(r => '• '+esc(short(r.file_id,16))+'  '+esc(r.config)+'  waiting '+r.waiting_s+' s').join('<br>');
+    const lb = m.last_batch||{};
+    $('mpLast').textContent = lb.index ? 'Last batch: block #'+lb.index+' · '+lb.records+' record(s) · trigger: '+lb.trigger+
+      ' · replicas: '+(lb.replicas||[]).join(', ')+' · anchored in '+lb.anchor_ms+' ms' : 'No batch anchored in this session yet.';
+    $('ovRecords').innerHTML = recordTable((await getJSON('/api/records?limit=8')));
+  }catch(e){}
 }
-
-async function sendTransaction() {
-  const btn      = document.getElementById('sendBtn');
-  const receiver = document.getElementById('receiverSelect').value;
-  if (!receiver) { alert('Please select a receiver'); return; }
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span>Processing...';
-  document.getElementById('stepsContainer').innerHTML = '<div class="empty">Processing pipeline...</div>';
-
-  const formData = new FormData(document.getElementById('txForm'));
-  try {
-    const res  = await fetch('/api/send_transaction', { method:'POST', body:formData });
-    const data = await res.json();
-    if (data.success) {
-      renderSteps(data.steps, data);
-    } else {
-      document.getElementById('stepsContainer').innerHTML =
-        '<div class="empty" style="color:var(--red)">✗ Error: ' + escHtml(data.error) + '</div>';
-    }
-  } catch(e) {
-    document.getElementById('stepsContainer').innerHTML =
-      '<div class="empty" style="color:var(--red)">✗ Network error: ' + escHtml(e.message) + '</div>';
-  }
-  btn.disabled = false;
-  btn.innerHTML = 'Send → AES-256 Encrypt → IPFS → PoS Blockchain';
-  updateMempool();
-  loadBalance();
-}
-
-async function updateMempool() {
-  try {
-    const res  = await fetch('/api/mempool_status');
-    const data = await res.json();
-    const count     = data.pending_count || 0;
-    const threshold = data.threshold || 5;
-    const pct       = Math.min(100, (count / threshold) * 100);
-
-    const badge = document.getElementById('mempoolBadge');
-    const bar   = document.getElementById('mempoolBar');
-    const info  = document.getElementById('mempoolInfo');
-
-    if (badge) badge.textContent = count + '/' + threshold + ' txs';
-    if (bar)   bar.style.width   = pct + '%';
-    if (info) {
-      info.textContent = data.ready
-        ? '⚡ Block ready to mine!'
-        : 'Block triggers at ' + threshold + ' transactions or 1MB';
-    }
-  } catch(e) {}
-}
-
-function renderSteps(steps, data) {
-  const container = document.getElementById('stepsContainer');
-  container.innerHTML = '';
-  const list = document.createElement('div');
-  list.className = 'steps';
-
-  // Summary bar
-  const sigStatus = data.sig_verified ? 'verified' : (data.signature ? 'invalid' : 'unsigned');
-  const sigLabel  = {'verified':'✍ Signature Verified','unsigned':'⚠ Unsigned','invalid':'✗ Sig Invalid'}[sigStatus];
-  const sumBar = document.createElement('div');
-  sumBar.style.cssText = 'margin-bottom:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap';
-  sumBar.innerHTML =
-    '<span style="font-family:var(--mono);font-size:9px;color:var(--muted)">TX Hash:</span>' +
-    '<span style="font-family:var(--mono);font-size:9px;color:var(--yellow)">' + (data.tx_hash||'').substring(0,36) + '...</span>' +
-    '<span class="sig-badge ' + sigStatus + '">' + sigLabel + '</span>';
-  container.appendChild(sumBar);
-  container.appendChild(list);
-
-  steps.forEach(function(s, i) {
-    const el = document.createElement('div');
-    el.className = 'step ' + (s.status || 'success');
-    const sigB = s.sig_status === 'VERIFIED'
-      ? '<span class="sig-badge verified">✍ Signed</span>'
-      : s.sig_status === 'UNSIGNED' ? '<span class="sig-badge unsigned">Unsigned</span>'
-      : s.sig_status === 'INVALID' ? '<span class="sig-badge invalid">✗ Invalid</span>' : '';
-    el.innerHTML =
-      '<div class="step-num">' + escHtml(s.icon) + '</div>' +
-      '<div class="step-content">' +
-        '<div class="step-title">' + escHtml(s.title) + sigB + '</div>' +
-        '<div class="step-detail">' + escHtml(s.detail) + '</div>' +
-        (s.sub ? '<div class="step-sub">' + escHtml(s.sub) + '</div>' : '') +
-      '</div>' +
-      '<div class="badge">✓</div>';
-    list.appendChild(el);
-    setTimeout(() => el.classList.add('visible'), i * 160);
-  });
-}
-
-// ── Transactions ─────────────────────────────────────────
-async function loadTransactions() {
-  document.getElementById('txList').innerHTML = '<div class="empty">Loading...</div>';
-  try {
-    const res = await fetch('/api/my_transactions');
-    const txs = await res.json();
-    renderTransactions(txs);
-  } catch(e) {
-    document.getElementById('txList').innerHTML = '<div class="empty" style="color:var(--red)">Failed to load</div>';
-  }
-}
-
-function renderTransactions(txs) {
-  const list = document.getElementById('txList');
-  if (!txs.length) {
-    list.innerHTML = '<div class="empty"><span class="empty-icon">📋</span>No transactions yet</div>';
-    return;
-  }
-  list.innerHTML = '';
-  txs.forEach(tx => {
-    const isSent = tx.sender_email === currentUserEmail;
-    const el     = document.createElement('div');
-    el.className = 'tx-item';
-    const date   = new Date(tx.timestamp * 1000).toLocaleString();
-
-    // Signature badge
-    let sigHtml = '';
-    if (tx.signature && tx.sig_verified == 1) {
-      sigHtml = '<span class="tx-badge" style="background:rgba(168,85,247,0.1);color:#a855f7;border:1px solid rgba(168,85,247,0.3)">✍ Signed</span>' +
-                '<span class="tx-badge" style="background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.3)">✓ Sig Verified</span>';
-    } else if (tx.signature) {
-      sigHtml = '<span class="tx-badge" style="background:rgba(255,71,87,0.1);color:var(--red);border:1px solid rgba(255,71,87,0.3)">✗ Sig Invalid</span>';
-    } else {
-      sigHtml = '<span class="tx-badge" style="background:rgba(90,106,133,0.1);color:var(--muted);border:1px solid rgba(90,106,133,0.3)">Unsigned</span>';
-    }
-
-    const dlBtn = tx.file_key
-      ? '<button class="small-btn dl-btn" onclick="downloadFile(\'' + escAttr(tx.file_key) + '\',\'' + escAttr(tx.file_name||'file') + '\',this)">⬇ Download</button>'
-      : '';
-    const vfBtn = tx.file_key
-      ? '<button class="small-btn vf-btn" onclick="verifyCid(\'' + escAttr(tx.file_key) + '\',this)">🔍 Verify CID</button>'
-      : '';
-
-    el.innerHTML =
-      '<div class="tx-top">' +
-        '<span class="tx-route">' + escHtml(tx.sender_email) + ' → ' + escHtml(tx.receiver_email) + '</span>' +
-        '<span class="tx-amount">' + tx.amount + ' coins</span>' +
-      '</div>' +
-      '<div class="tx-detail">' + escHtml(tx.description||'No description') + '</div>' +
-      '<div class="tx-detail">📅 ' + date + ' | 🗂 Block #' + (tx.block_index||'?') + ' | Validator: ' + escHtml(tx.validator||'N/A') + '</div>' +
-      (tx.tx_hash    ? '<div class="tx-hash">TX Hash: ' + tx.tx_hash.substring(0,44) + '...</div>' : '') +
-      (tx.file_name  ? '<div class="tx-file">📎 ' + escHtml(tx.file_name) + ' (AES-256-CBC Encrypted)</div>' : '') +
-      (tx.file_cid   ? '<div class="tx-cid">File CID: ' + tx.file_cid.substring(0,40) + '...</div>' : '') +
-      (tx.block_cid  ? '<div class="tx-cid">Block CID: ' + tx.block_cid.substring(0,40) + '...</div>' : '') +
-      '<div class="tx-actions">' +
-        '<span class="tx-badge ' + (isSent?'sent':'received') + '">' + (isSent?'↑ Sent':'↓ Received') + '</span>' +
-        sigHtml + dlBtn + vfBtn +
-      '</div>';
-    list.appendChild(el);
-  });
-}
-
-async function downloadFile(fileKey, fileName, btn) {
-  btn.disabled = true; btn.textContent = '⏳';
-  try {
-    const res  = await fetch('/api/retrieve/' + encodeURIComponent(fileKey));
-    const data = await res.json();
-    if (data.success && data.data && data.data.content) {
-      if (data.integrity_ok === false) {
-        if (!confirm('⚠ Integrity check failed (SHA-256 mismatch). Download anyway?')) {
-          btn.disabled = false; btn.textContent = '⬇ Download'; return;
-        }
-      }
-      const bytes = atob(data.data.content);
-      const arr   = new Uint8Array(bytes.length);
-      for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
-      const blob = new Blob([arr]);
-      const url  = URL.createObjectURL(blob);
-      const a    = document.createElement('a');
-      a.href = url; a.download = fileName || 'file'; a.click();
-      URL.revokeObjectURL(url);
-      if (data.source === 'ipfs_gateway') {
-        const nice = {filebase:'Filebase', pinata:'Pinata', self_node:'Self Node'};
-        btn.textContent = '✓ via ' + (nice[data.provider] || data.provider) +
-                          ' ' + Math.round(data.gateway_ms) + 'ms';
-        if (data.failed_over && data.failed_over.length) {
-          btn.title = 'Failed over from: ' + data.failed_over.join(', ');
-          console.log('[RETRIEVE] failover — tried', data.failed_over,
-                      'then served by', data.provider);
-        }
-      } else {
-        btn.textContent = '✓ Local cache';
-      }
-      btn.style.color = 'var(--green)';
-    } else if (data.error && data.error.includes('Unauthorized')) {
-      btn.textContent = '✗ Unauthorized'; btn.style.color = 'var(--red)';
-    } else {
-      btn.textContent = '✗ Failed'; btn.style.color = 'var(--red)';
-    }
-  } catch(e) { btn.textContent = '✗ Error'; btn.style.color = 'var(--red)'; }
-  setTimeout(() => { btn.disabled = false; btn.textContent = '⬇ Download'; btn.style.color = ''; }, 3000);
-}
-
-async function verifyCid(fileKey, btn) {
-  btn.disabled = true; btn.textContent = '⏳';
-  try {
-    const res  = await fetch('/api/verify_cid', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({file_key: fileKey})
-    });
-    const data = await res.json();
-
-    if (data.verified) {
-      btn.textContent = '✓ ' + data.providers_available + '/' + data.providers_checked + ' providers';
-      btn.style.color = 'var(--green)';
-    } else if (!data.resolvable) {
-      btn.textContent = '✗ CID unreachable';
-      btn.style.color = 'var(--red)';
-    } else if (!data.providers_agree) {
-      btn.textContent = '✗ Providers disagree';
-      btn.style.color = 'var(--red)';
-    } else {
-      btn.textContent = '✗ Hash mismatch';
-      btn.style.color = 'var(--red)';
-    }
-
-    if (data.gateways) {
-      const lines = data.gateways.map(g =>
-        g.provider + ': ' + (g.available
-          ? 'OK ' + Math.round(g.latency_ms) + 'ms, sha256 ' + g.sha256.slice(0, 12) + '…'
-          : 'FAILED (' + g.error + ')')).join('\n');
-      btn.title = 'CID ' + data.cid + '\n\n' + lines +
-                  '\n\nContent hash matches submission: ' + data.content_verified;
-      console.log('[VERIFY CID]', data.cid, data.gateways);
-    }
-  } catch(e) { btn.textContent = '✗ Error'; }
-  setTimeout(() => { btn.disabled = false; btn.textContent = '🔍 Verify CID'; btn.style.color = ''; }, 6000);
-}
+async function loadRecords(){ $('recList').innerHTML = recordTable(await getJSON('/api/records?limit=200')); }
 
 // ── Explorer ─────────────────────────────────────────────
 let chainData = [];
-
-async function loadChain() {
-  document.getElementById('chainBlocks').innerHTML = '<div class="empty">Loading...</div>';
-  try {
-    const res  = await fetch('/api/chain');
-    const data = await res.json();
-    chainData  = data.chain || [];
-
-    const statusEl = document.getElementById('chainStatus');
-    statusEl.className = 'chain-status ' + (data.valid ? 'valid' : 'invalid');
-    statusEl.textContent = data.valid
-      ? '✔ Chain integrity verified — all ' + data.length + ' block hashes match'
-      : '✗ Chain integrity FAILED!';
-
-    const container = document.getElementById('chainBlocks');
-    container.innerHTML = '';
-
-    chainData.forEach((block, i) => {
-      if (i > 0) {
-        const a = document.createElement('div');
-        a.className = 'chain-arrow'; a.textContent = '→';
-        container.appendChild(a);
-      }
-      const el = document.createElement('div');
-      el.className = 'cblock' + (i === 0 ? ' genesis' : '');
-      const txCount = (block.Transactions||[]).length;
-      const dbTxCount = (block.db_transactions||[]).length;
-
-      el.innerHTML =
-        '<div class="cb-num">BLOCK #' + block.Index + (i===0?' · GENESIS':'') + '</div>' +
-        '<div class="cb-hash">' + (block['Block Hash']||'').substring(0,18) + '...</div>' +
-        '<div class="cb-val">' + escHtml(block.Validator||'Genesis') + '</div>' +
-        (block.CID && block.CID !== 'GENESIS' ? '<div class="cb-cid">' + block.CID.substring(0,16) + '...</div>' : '') +
-        '<div class="cb-tx">' + txCount + ' mempool tx' + (txCount!==1?'s':'') +
-        (dbTxCount > 0 ? ' | ' + dbTxCount + ' db tx' : '') + '</div>' +
-        '<div class="cb-click">🔍 Click for details</div>';
-
-      el.addEventListener('click', () => showBlockModal(block, i));
-      container.appendChild(el);
-    });
-  } catch(e) {
-    document.getElementById('chainBlocks').innerHTML = '<div class="empty" style="color:var(--red)">Failed to load chain</div>';
-  }
+async function loadChain(){
+  const data = await getJSON('/api/chain'); chainData = data.chain||[];
+  const st = $('chainStatus'); st.className = 'chain-status '+(data.valid?'valid':'invalid');
+  st.textContent = data.valid ? '✔ Chain verified — every block hash recomputes from (prevHash, BatchCID, MerkleRoot, timestamp, validator) and links to the previous block'
+                              : '✗ Chain validation FAILED';
+  const c = $('chainBlocks'); c.innerHTML = '';
+  chainData.forEach((b,i) => {
+    if(i>0){const a=document.createElement('div');a.className='chain-arrow';a.textContent='→';c.appendChild(a);}
+    const el = document.createElement('div'); el.className = 'cblock'+(i===0?' genesis':'');
+    el.innerHTML = '<div class="cb-num">BLOCK #'+b.Index+(i===0?' · GENESIS':'')+'</div>' +
+      '<div class="cb-hash">'+esc(short(b['Block Hash'],18))+'</div><div class="cb-val">'+esc(b.Validator)+'</div>' +
+      (i?'<div class="cb-cid">'+esc(short(b['Batch CID'],16))+'</div>':'') +
+      '<div class="cb-tx">'+b['Record Count']+' record(s)</div><div class="cb-click">🔍 details</div>';
+    el.onclick = () => showBlock(b,i); c.appendChild(el);
+  });
+}
+function showBlock(b,i){
+  $('modalTitle').textContent = 'Block #'+b.Index+(i===0?' — Genesis':'');
+  $('modalSub').textContent = (b.Timestamp?new Date(b.Timestamp).toLocaleString():'fixed genesis timestamp')+' · '+b.Validator;
+  const row = (l,v,c) => '<div class="modal-section"><div class="modal-label">'+l+'</div><div class="modal-val '+(c||'')+'">'+esc(v)+'</div></div>';
+  let h = row('Block Hash = SHA-256(prevHash, BatchCID, MerkleRoot, timestamp, validator)', b['Block Hash'],'hash') +
+          row('Previous Hash', b['Previous Hash'],'hash') + row('Batch CID (off-chain batch, fully replicated)', b['Batch CID'],'cid') +
+          row('Merkle Root over the record hashes', b['Merkle Root'],'sig');
+  h += '<div class="modal-section"><div class="modal-label">Records in this batch ('+(b.records||[]).length+')</div><div class="modal-tx-list">';
+  (b.records||[]).forEach(r => { h += '<div class="modal-tx-item"><div class="modal-tx-route">file '+esc(short(r.file_id,20))+' · '+cfg(r)+'</div>' +
+    '<div class="modal-tx-detail">'+r.size.toLocaleString()+' B ciphertext on '+esc(r.endpoints.join(', '))+'</div>' +
+    '<div class="modal-tx-hash">record hash '+esc(r.record_hash)+'</div></div>'; });
+  if(!(b.records||[]).length) h += '<div class="modal-val" style="color:var(--muted)">No records.</div>';
+  $('modalBody').innerHTML = h+'</div></div>'; $('blockModal').classList.add('open');
 }
 
-function showBlockModal(block, idx) {
-  document.getElementById('modalTitle').textContent = 'Block #' + block.Index + (idx===0?' — Genesis Block':'');
-  document.getElementById('modalSub').textContent =
-    new Date(block.Timestamp * 1000).toLocaleString() + ' · ' +
-    (block.Validator||'N/A') + ' (PoS Validator)';
-
-  const txCount   = (block.Transactions||[]).length;
-  const dbTxs     = block.db_transactions || [];
-  const ts        = new Date(block.Timestamp * 1000).toLocaleString();
-
-  let html = '<div class="modal-grid">';
-
-  function mRow(label, val, cls='') {
-    return '<div class="modal-section"><div class="modal-label">' + label + '</div>' +
-           '<div class="modal-val ' + cls + '">' + escHtml(String(val||'—')) + '</div></div>';
-  }
-
-  html += mRow('Block Index', block.Index);
-  html += mRow('Timestamp', ts);
-  html += '</div><div class="modal-grid">';
-  html += mRow('Validator', block.Validator||'N/A');
-  html += mRow('Stake', block.Stake ? block.Stake + ' coins' : '—');
-  html += '</div>';
-  html += mRow('Validator Address', block['Validator Address']||'N/A');
-  html += mRow('Previous Hash', block['Previous Hash']||'N/A', 'hash');
-  html += mRow('Block Hash', block['Block Hash']||'N/A', 'hash');
-  html += mRow('CID (IPFS)', block.CID||'N/A', 'cid');
-
-  html += '<div class="modal-section"><div class="modal-label">Transactions (' + txCount + ' mempool';
-  if (dbTxs.length) html += ' | ' + dbTxs.length + ' recorded';
-  html += ')</div>';
-
-  if (dbTxs.length > 0) {
-    html += '<div class="modal-tx-list">';
-    dbTxs.forEach(tx => {
-      const date = new Date(tx.timestamp * 1000).toLocaleString();
-      let sigHtml = '';
-      if (tx.signature && tx.sig_verified == 1) {
-        sigHtml = '<span style="color:var(--green)">✍ Signed &amp; Verified</span>';
-      } else if (tx.signature) {
-        sigHtml = '<span style="color:var(--red)">✗ Invalid Signature</span>';
-      } else {
-        sigHtml = '<span style="color:var(--muted)">Unsigned</span>';
-      }
-      html += '<div class="modal-tx-item">' +
-        '<div class="modal-tx-route">' + escHtml(tx.sender_email) + ' → ' + escHtml(tx.receiver_email) + ' · ' + tx.amount + ' coins</div>' +
-        '<div class="modal-tx-detail">' + escHtml(tx.description||'No description') + ' · ' + date + '</div>' +
-        (tx.tx_hash ? '<div class="modal-tx-hash">TX Hash: ' + tx.tx_hash + '</div>' : '') +
-        (tx.file_name ? '<div class="modal-tx-detail">📎 ' + escHtml(tx.file_name) + ' (AES-256)</div>' : '') +
-        (tx.file_cid ? '<div class="modal-tx-hash">File CID: ' + tx.file_cid + '</div>' : '') +
-        '<div class="modal-tx-sig">' + sigHtml + '</div>' +
-        '</div>';
-    });
-    html += '</div>';
-  } else if (txCount > 0) {
-    html += '<div class="modal-val">Block contains ' + txCount + ' transaction(s) from mining mempool.</div>';
-  } else {
-    html += '<div class="modal-val" style="color:var(--muted)">No transactions recorded for this block.</div>';
-  }
-  html += '</div>';
-
-  document.getElementById('modalBody').innerHTML = html;
-  document.getElementById('blockModal').classList.add('open');
+// ── Testbed ──────────────────────────────────────────────
+async function loadTestbed(){
+  const d = await getJSON('/api/lajts');
+  const upd = d.telemetry_updated_at ? when(d.telemetry_updated_at) : 'never';
+  let h = '<div class="note">Storage availability p<sub>s</sub>, authority availability p<sub>a</sub>, round-trip time and bandwidth come from probes. ' +
+    'Endpoints marked <span class="tag warn">emulated</span> are local processes with <b>injected</b> delay and bandwidth; report results from them separately from real providers. Last probe: '+esc(upd)+'</div>';
+  h += '<div class="h">Storage endpoints ('+d.storage.length+') — one shard per failure domain</div><div class="scroll-x"><table class="t"><tr><th>Endpoint</th><th>Failure domain</th><th>State</th><th>p_s</th><th>RTT</th><th>Bandwidth</th><th>Kind</th></tr>' +
+    d.storage.map(s => '<tr><td>'+esc(s.id)+'</td><td>'+esc(s.domain)+'</td><td>'+(s.up?'<span class="tag ok">up</span>':'<span class="tag bad">down</span>')+'</td><td>'+s.p.toFixed(4)+'</td><td>'+ms(s.rtt_s)+'</td><td>'+(s.bw_bps/1e6).toFixed(2)+' MB/s</td><td>'+(s.emulated?'<span class="tag warn">emulated</span>':'<span class="tag info">real</span>')+'</td></tr>').join('')+'</table></div>';
+  h += '<div class="h">Authorities ('+d.authorities.length+')</div><div class="scroll-x"><table class="t"><tr><th>Authority</th><th>State</th><th>p_a</th><th>Round trip + checks</th><th>Profiles</th></tr>' +
+    d.authorities.map(a => '<tr><td>'+esc(a.id)+'</td><td>'+(a.up?'<span class="tag ok">up</span>':'<span class="tag bad">down</span>')+'</td><td>'+a.p.toFixed(4)+'</td><td>'+ms(a.time_s)+'</td><td>'+esc(d.profiles.filter(p=>p.members.includes(a.id)).map(p=>'('+p.t+','+p.m+')').join(' '))+'</td></tr>').join('')+'</table></div>';
+  $('testbedBody').innerHTML = h;
+}
+async function refreshTelemetry(btn){
+  btn.disabled = true; btn.textContent = 'Probing...';
+  try{ await getJSON('/api/lajts/refresh',{method:'POST'}); }catch(e){}
+  btn.disabled = false; btn.textContent = '⟳ Probe now'; loadTestbed();
 }
 
-function closeModal(e) {
-  if (e.target === document.getElementById('blockModal')) {
-    document.getElementById('blockModal').classList.remove('open');
-  }
+// ── LAJTS ────────────────────────────────────────────────
+async function loadLajts(){
+  const sel = $('lajtsClass');
+  const d = await getJSON('/api/lajts'+(sel.value?'?size_class='+sel.value:''));
+  if(!sel.options.length){ d.size_classes.forEach(c => { const o=document.createElement('option'); o.value=c.name;
+      o.textContent=c.name+' (model size '+(c.representative_bytes/1024).toFixed(0)+' KB)'; sel.appendChild(o); }); sel.value=d.size_class; }
+  const L = d.limits;
+  let h = '<div class="note">LAJTS searches every allowed (k, n, t, m): minimise predicted read latency subject to ' +
+    '<b>A_joint ≥ '+L.A_min+'</b>, <b>R_c ≤ '+L.R_max+'</b>, <b>n/k ≤ '+L.O_max+'</b> (q = '+L.q+'). ' +
+    'Latency = max(k-th fastest of the k+1 shards asked, t-th fastest of m authorities) + AES. ' +
+    'This is the node\'s view; each client keeps its own telemetry and decision cache.</div>';
+  h += '<div class="h">Cached decision per file-size class</div><div class="scroll-x"><table class="t"><tr><th>Class</th><th>(k,n) + (t,m)</th><th>Predicted read</th><th>A_joint</th><th>R_c</th><th>Overhead</th><th>Endpoints (fastest first)</th></tr>' +
+    Object.entries((d.decisions||{}).classes||{}).map(([n,c]) => '<tr><td>'+esc(n)+'</td><td style="color:var(--green)">'+esc(c.config)+'</td><td>'+ms(c.predicted_s)+'</td><td>'+c.a_joint.toFixed(5)+'</td><td>'+c.r_c.toFixed(4)+'</td><td>'+c.overhead.toFixed(2)+'</td><td>'+esc(c.endpoints.join(', '))+(c.feasible?'':' <span class="tag bad">best effort</span>')+'</td></tr>').join('')+'</table></div>';
+  h += '<div class="h">Strategies compared in the evaluation — class "'+esc(d.size_class)+'"</div><div class="scroll-x"><table class="t"><tr><th>ID</th><th>Strategy</th><th>(k,n) + (t,m)</th><th>Predicted</th><th>A_joint</th><th>R_c</th><th>Overhead</th><th>Verdict</th></tr>' +
+    Object.entries(d.baselines).map(([id,b]) => { const c=b.decision; if(!c) return '<tr class="dim"><td>'+id+'</td><td>'+esc(b.label)+'</td><td colspan="6">no configuration</td></tr>';
+      return '<tr class="'+(id==='S5'?'win':'')+'"><td>'+id+'</td><td>'+esc(b.label)+'</td><td>'+esc(c.config)+'</td><td>'+ms(c.predicted_s)+'</td><td>'+c.a_joint.toFixed(5)+'</td><td>'+c.r_c.toFixed(4)+'</td><td>'+c.overhead.toFixed(2)+'</td><td>'+(c.feasible?'<span class="tag ok">passes</span>':'<span class="tag bad">'+esc(c.reasons.join('; '))+'</span>')+'</td></tr>'; }).join('')+'</table></div>';
+  h += '<div class="h">Search space: '+d.feasible_count+' feasible of '+d.candidate_count+' configurations (best 40 shown)</div><div class="scroll-x"><table class="t"><tr><th>(k,n) + (t,m)</th><th>Predicted</th><th>T_shards</th><th>T_auth</th><th>A_s</th><th>A_a</th><th>A_joint</th><th>R_c</th><th>n/k</th><th>Status</th></tr>' +
+    d.candidates.map((c,i) => '<tr class="'+(c.feasible?(i===0?'win':''):'dim')+'"><td>'+esc(c.config)+'</td><td>'+ms(c.predicted_s)+'</td><td>'+ms(c.t_shards_s)+'</td><td>'+ms(c.t_auth_s)+'</td><td>'+c.a_s.toFixed(5)+'</td><td>'+c.a_a.toFixed(5)+'</td><td>'+c.a_joint.toFixed(5)+'</td><td>'+c.r_c.toFixed(4)+'</td><td>'+c.overhead.toFixed(2)+'</td><td>'+(c.feasible?'<span class="tag ok">feasible</span>':'<span class="tag bad">'+esc(c.reasons.join('; '))+'</span>')+'</td></tr>').join('')+'</table></div>';
+  $('lajtsBody').innerHTML = h;
 }
 
 // ── Validators ───────────────────────────────────────────
-async function loadValidators() {
-  document.getElementById('validatorsList').innerHTML = '<div class="empty">Loading...</div>';
-  try {
-    const res  = await fetch('/api/validators');
-    const vals = await res.json();
-    const container = document.getElementById('validatorsList');
-    container.innerHTML = '';
-    vals.forEach(v => {
-      const el = document.createElement('div');
-      el.className = 'val-item';
-      el.innerHTML =
-        '<div class="val-top">' +
-          '<span class="val-name">' + escHtml(v.name) + '</span>' +
-          '<div style="display:flex;gap:7px;align-items:center">' +
-            '<span class="val-stake">⬡ ' + v.stake + ' stake</span>' +
-            (v.total_reward ? '<span class="reward-badge">🏆 ' + v.total_reward + ' rewards</span>' : '') +
-          '</div>' +
-        '</div>' +
-        '<div class="val-bar-bg"><div class="val-bar" style="width:0" data-w="' + v.probability + '%"></div></div>' +
-        '<div class="val-meta">' +
-          '<div class="val-meta-item"><div class="val-meta-label">Stake Amount</div><div class="val-meta-val">' + v.stake + '</div></div>' +
-          '<div class="val-meta-item"><div class="val-meta-label">Selection %</div><div class="val-meta-val">' + v.probability + '%</div></div>' +
-          '<div class="val-meta-item"><div class="val-meta-label">Times Selected</div><div class="val-meta-val">' + (v.times_selected||0) + '</div></div>' +
-          '<div class="val-meta-item"><div class="val-meta-label">Blocks Mined</div><div class="val-meta-val">' + (v.blocks_mined||0) + '</div></div>' +
-          '<div class="val-meta-item"><div class="val-meta-label">Rewards Earned</div><div class="val-meta-val">' + (v.rewards_earned||0) + '</div></div>' +
-          '<div class="val-meta-item"><div class="val-meta-label">Address</div><div class="val-meta-val" style="font-size:8px">' + escHtml(v.address) + '</div></div>' +
-        '</div>';
-      container.appendChild(el);
-      setTimeout(() => { el.querySelector('.val-bar').style.width = v.probability + '%'; }, 100);
-    });
-  } catch(e) {
-    document.getElementById('validatorsList').innerHTML = '<div class="empty" style="color:var(--red)">Failed to load</div>';
-  }
+async function loadValidators(){
+  const vals = await getJSON('/api/validators'); const c = $('validatorsList'); c.innerHTML = '';
+  vals.forEach(v => { const el = document.createElement('div'); el.className = 'val-item';
+    el.innerHTML = '<div class="val-top"><span class="val-name">'+esc(v.name)+'</span><div style="display:flex;gap:7px;align-items:center"><span class="val-stake">⬡ '+v.stake+' stake</span>'+(v.total_reward?'<span class="reward-badge">🏆 '+v.total_reward+' rewards</span>':'')+'</div></div>' +
+      '<div class="val-bar-bg"><div class="val-bar" style="width:'+v.probability+'%"></div></div>' +
+      '<div class="val-meta"><div class="val-meta-item"><div class="val-meta-label">Selection %</div><div class="val-meta-val">'+v.probability+'%</div></div>' +
+      '<div class="val-meta-item"><div class="val-meta-label">Batches anchored</div><div class="val-meta-val">'+(v.blocks_mined||0)+'</div></div>' +
+      '<div class="val-meta-item"><div class="val-meta-label">Address</div><div class="val-meta-val" style="font-size:8px">'+esc(v.address)+'</div></div></div>';
+    c.appendChild(el); });
 }
 
-// ── Audit Log ────────────────────────────────────────────
-const ACTION_COLORS = {
-  REGISTER:'var(--green)', LOGIN:'var(--green)', LOGOUT:'var(--muted)',
-  SEND_TRANSACTION:'var(--cyan)', FILE_UPLOAD:'var(--cyan)',
-  AES_ENCRYPTION:'var(--cyan)', FILEBASE_UPLOAD:'var(--blue)',
-  CID_GENERATED:'var(--blue)', BLOCK_CREATED:'var(--yellow)',
-  VALIDATOR_SELECTED:'var(--yellow)', SIGNATURE_CREATED:'var(--purple)',
-  SIGNATURE_VERIFIED:'var(--green)', SIGNATURE_INVALID:'var(--red)',
-  DOWNLOAD_FILE:'var(--yellow)', VERIFY_CID:'var(--blue)',
-  UNAUTHORIZED_DOWNLOAD:'var(--red)', VIEW_CHAIN:'var(--muted)',
-  VIEW_DASHBOARD:'var(--muted)', VIEW_METRICS:'var(--muted)',
-  LOGIN_FAILED:'var(--red)', SEND_TX:'var(--cyan)'
-};
-
-async function loadAuditLog() {
-  document.getElementById('auditList').innerHTML = '<div class="empty">Loading...</div>';
-  try {
-    const res  = await fetch('/api/audit_log');
-    const logs = await res.json();
-    const container = document.getElementById('auditList');
-    if (!logs.length) { container.innerHTML = '<div class="empty">No activity yet</div>'; return; }
-    container.innerHTML = '';
-    logs.forEach(log => {
-      const el    = document.createElement('div');
-      el.className = 'audit-item';
-      const color = ACTION_COLORS[log.action] || 'var(--text)';
-      const date  = new Date(log.timestamp * 1000).toLocaleString();
-      el.innerHTML =
-        '<div class="audit-dot" style="background:' + color + '"></div>' +
-        '<div class="audit-body">' +
-          '<span class="audit-action" style="color:' + color + '">' + escHtml(log.action) + '</span>' +
-          (log.details ? '<div class="audit-detail">' + escHtml(log.details) + '</div>' : '') +
-          '<div class="audit-time">' + date + ' · IP: ' + escHtml(log.ip_address||'unknown') + '</div>' +
-        '</div>';
-      container.appendChild(el);
-    });
-  } catch(e) {
-    document.getElementById('auditList').innerHTML = '<div class="empty" style="color:var(--red)">Failed to load</div>';
-  }
+// ── Audit ────────────────────────────────────────────────
+const ACTION_COLORS = {REGISTER:'var(--green)',LOGIN:'var(--green)',LOGOUT:'var(--muted)',RECORD_ADMITTED:'var(--cyan)',
+  RECORD_REJECTED:'var(--red)',BLOCK_CREATED:'var(--yellow)',TELEMETRY_REFRESH:'var(--blue)',LOGIN_FAILED:'var(--red)',VIEW_DASHBOARD:'var(--muted)'};
+async function loadAuditLog(){
+  const logs = await getJSON('/api/audit_log'); const c = $('auditList');
+  if(!logs.length){c.innerHTML='<div class="empty">No activity yet</div>';return;}
+  c.innerHTML = logs.map(l => { const col = ACTION_COLORS[l.action]||'var(--text)';
+    return '<div class="audit-item"><div class="audit-dot" style="background:'+col+'"></div><div class="audit-body"><span class="audit-action" style="color:'+col+'">'+esc(l.action)+'</span>' +
+      (l.details?'<div class="audit-detail">'+esc(l.details)+'</div>':'')+'<div class="audit-time">'+when(l.timestamp)+' · '+esc(l.user_email||'')+'</div></div></div>'; }).join('');
 }
 
 // ── Metrics ──────────────────────────────────────────────
-async function loadMetrics() {
-  document.getElementById('metricsBody').innerHTML = '<div class="empty">Loading metrics...</div>';
-  try {
-    const res  = await fetch('/api/metrics');
-    const m    = await res.json();
-    if (m.error) {
-      document.getElementById('metricsBody').innerHTML = '<div class="empty" style="color:var(--red)">' + escHtml(m.error) + '</div>';
-      return;
-    }
-    const metricsBody = document.getElementById('metricsBody');
-    metricsBody.innerHTML = '';
-
-    function metCard(label, val, sub, cls, unit='') {
-      return '<div class="metric-card ' + cls + '">' +
-        '<div class="metric-label">' + label + '</div>' +
-        '<div class="metric-val">' + val + '<span style="font-size:12px">' + unit + '</span></div>' +
-        '<div class="metric-sub">' + sub + '</div>' +
-      '</div>';
-    }
-
-    const grid = document.createElement('div');
-    grid.className = 'metrics-grid';
-    grid.innerHTML =
-      metCard('TPS (avg)', m.tps.avg||0, m.tps.samples + ' samples | max: ' + m.tps.max, 'blue', ' tx/s') +
-      metCard('Block Creation', m.block_creation_ms.avg||0, 'min: '+m.block_creation_ms.min+' | max: '+m.block_creation_ms.max+' ms', 'cyan', ' ms') +
-      metCard('AES-256 Encryption', m.encryption_ms.avg||0, m.encryption_ms.samples + ' files | max: ' + m.encryption_ms.max + ' ms', 'green', ' ms') +
-      metCard('Upload Latency', m.upload_latency_ms.avg||0, 'Filebase/IPFS | max: ' + m.upload_latency_ms.max + ' ms', 'yellow', ' ms') +
-      metCard('Retrieval Latency', m.retrieval_latency_ms.avg||0, 'Filebase/IPFS | max: ' + m.retrieval_latency_ms.max + ' ms', 'purple', ' ms') +
-      metCard('Avg Block Size', m.avg_block_size_bytes||0, 'bytes per block', 'blue', ' B') +
-      metCard('AES Overhead', m.storage_overhead_pct||0, '% of original size (CBC, ~0% overhead)', 'cyan', '%') +
-      metCard('Chain Length', m.chain_length||0, m.chain_valid ? '✓ Chain valid' : '✗ Chain invalid', 'green') +
-      metCard('Blocks Mined', m.blocks_mined||0, 'PoS consensus', 'yellow') +
-      metCard('Files Encrypted', m.files_encrypted||0, 'AES-256-CBC encrypted', 'purple');
-    metricsBody.appendChild(grid);
-
-    // No-data note
-    const noData = (m.tps.samples === 0);
-    const note = document.createElement('div');
-    note.className = 'metrics-note';
-    note.textContent = noData
-      ? 'ℹ Send transactions to populate live performance metrics.'
-      : '✓ Metrics are live — measured during this session. Send more transactions to increase sample size.';
-    metricsBody.appendChild(note);
-
-    // Chain info
-    const info = document.createElement('div');
-    info.style.cssText = 'background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-top:12px;font-family:var(--mono);font-size:9px;color:var(--muted);line-height:1.8';
-    info.innerHTML =
-      '<span style="color:var(--cyan);font-weight:700">Thesis Evaluation Notes</span><br>' +
-      '• TPS is measured per individual transaction through the full pipeline (sign → encrypt → upload → mine → verify)<br>' +
-      '• Block creation time includes PoS validator selection + SHA-256 hash computation + Filebase upload<br>' +
-      '• AES overhead is expected to be near 0% (PKCS7 padding adds ≤16 bytes per file)<br>' +
-      '• Metrics are in-memory per session; restart clears them (by design for clean thesis demos)<br>' +
-      '• ECDSA SECP384R1 provides 192-bit security level (equivalent to 7680-bit RSA)';
-    metricsBody.appendChild(info);
-  } catch(e) {
-    document.getElementById('metricsBody').innerHTML = '<div class="empty" style="color:var(--red)">Failed: ' + escHtml(e.message) + '</div>';
-  }
+async function loadMetrics(){
+  const m = await getJSON('/api/metrics');
+  const card = (label,val,sub,cls,unit) => '<div class="metric-card '+cls+'"><div class="metric-label">'+label+'</div><div class="metric-val">'+val+'<span style="font-size:12px">'+(unit||'')+'</span></div><div class="metric-sub">'+sub+'</div></div>';
+  $('metricsBody').innerHTML = '<div class="metrics-grid">' +
+    card('Admission (step 7)', m.admission_ms.p50, 'p95 '+m.admission_ms.p95+' ms · '+m.admission_ms.n+' records','blue',' ms') +
+    card('Anchor (step 9)', m.anchor_ms.p50, 'background · p95 '+m.anchor_ms.p95+' ms','cyan',' ms') +
+    card('Wait before anchor', m.batch_wait_s.max, 'longest, bounded by Delta','yellow',' s') +
+    card('Admission request', m.record_bytes.mean, 'bytes: record + policy','purple',' B') +
+    card('Records anchored', m.records_anchored, m.records_pending+' in mempool · '+m.records_rejected+' rejected','green') +
+    card('Blocks', m.blocks, m.chain_valid?'✓ chain valid':'✗ chain invalid','green') +
+    card('Storage endpoints', m.storage_endpoints, m.emulated_endpoints+' emulated','cyan') +
+    card('Authorities', m.authorities, 'profiles (2,3) (3,5) (4,7)','yellow') + '</div>' +
+    '<div class="note"><b>Stack</b> · file cipher '+esc(m.cipher.algorithm)+' ('+esc(m.cipher.key_source)+') · key protection TDH2 labelled threshold encryption · ' +
+    'access proof: '+esc(m.credential_scheme.toUpperCase())+' bound to a one-time reader key · partial-decryption validity: DLEQ · ' +
+    'batch replicas: '+esc(m.batch_replicas.join(', '))+'<br>Read and upload latency are measured by the <b>client</b>, not here: run <code>python -m evaluation.part_a</code> and <code>part_b</code>. Metrics are per session.</div>';
 }
 
-// ── Utility ──────────────────────────────────────────────
-function escHtml(s) {
-  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-function escAttr(s) {
-  return String(s||'').replace(/'/g,"\\'").replace(/"/g,'&quot;');
-}
-
-// ── Balance ───────────────────────────────────────────────
-async function loadBalance() {
-  try {
-    const res  = await fetch('/api/user_balance');
-    const data = await res.json();
-    const el   = document.getElementById('userBalance');
-    if (el) {
-      el.textContent = (data.balance !== undefined)
-        ? parseFloat(data.balance).toFixed(2) + ' coins'
-        : 'N/A';
-    }
-  } catch(e) {
-    const el = document.getElementById('userBalance');
-    if (el) el.textContent = 'Error';
-  }
-}
-
-// Init
-loadUsers();
-loadTransactions();
-loadBalance();
-updateMempool();
+loadOverview(); setInterval(() => { if($('tab-overview').classList.contains('active')) loadOverview(); }, 2000);
 </script>
 </body>
 </html>

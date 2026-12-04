@@ -62,64 +62,14 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-glow)}
     <div class="fg"><label>Full Name</label><input type="text" id="name" placeholder="Your name"></div>
     <div class="fg"><label>Email</label><input type="email" id="email" placeholder="your@email.com"></div>
     <div class="fg"><label>Password</label><input type="password" id="password" placeholder="Min 6 characters"></div>
-    <button class="btn" id="regBtn" onclick="doRegister()">Create Account &amp; Generate Keys</button>
+    <button class="btn" id="regBtn" onclick="doRegister()">Create Account</button>
+    <div class="link" style="margin-bottom:8px">This account only opens the node dashboard. Your owner keys are created by the client program on your own device and never reach the node.</div>
     <div class="link">Already have an account? <a href="/login">Login</a></div>
   </div>
 
-  <div class="success-box" id="successBox">
-    <div class="success-header">
-      <div class="success-title">✓ Account Created Successfully!</div>
-      <div class="success-sub">Your ECDSA key pair has been generated. Save your keys before proceeding.</div>
-    </div>
-
-    <div class="step-badge">Step 1 of 2 — Save Your Keys</div>
-
-    <div class="key-section">
-      <div class="key-label">
-        <span>Wallet Address</span>
-        <button class="copy-btn" onclick="copyText('walletAddrVal', this)">Copy</button>
-      </div>
-      <div class="key-val" id="walletAddrVal"></div>
-    </div>
-
-    <div class="key-section">
-      <div class="key-label">
-        <span>Public Key (ECDSA SECP384R1)</span>
-        <button class="copy-btn" onclick="copyText('publicKeyVal', this)">Copy</button>
-      </div>
-      <div class="key-val" id="publicKeyVal"></div>
-    </div>
-
-    <div class="key-section">
-      <div class="key-label">
-        <span>Private Key — ⚠ KEEP SECRET</span>
-        <button class="copy-btn" onclick="copyText('privateKeyVal', this)">Copy</button>
-      </div>
-      <div class="key-val private" id="privateKeyVal"></div>
-    </div>
-
-    <div class="warn-box">
-      <strong>⚠ IMPORTANT SECURITY NOTICE</strong>
-      Your private key is shown ONLY ONCE and is NOT stored by the system.
-      You MUST copy or download it now. Anyone with your private key can sign
-      transactions on your behalf. Store it securely — never share it.
-    </div>
-
-    <div class="dl-row">
-      <button class="btn btn-green" onclick="downloadPDF('wallet')">⬇ Download wallet.pdf</button>
-      <button class="btn btn-yellow" onclick="downloadPDF('keys')">⬇ Download keys.pdf</button>
-    </div>
-
-    <div class="step-badge">Step 2 of 2 — Proceed to Dashboard</div>
-    <button class="btn btn-proceed" onclick="window.location.href='/dashboard'">
-      ✓ I have saved my keys — Proceed to Dashboard
-    </button>
-  </div>
 </div>
 
 <script>
-let registeredData = {};
-
 async function doRegister() {
   const btn      = document.getElementById('regBtn');
   const name     = document.getElementById('name').value.trim();
@@ -132,7 +82,7 @@ async function doRegister() {
   if (password.length < 6) { showError('Password must be at least 6 characters'); return; }
 
   btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span>Creating account & generating ECDSA keys...';
+  btn.innerHTML = '<span class="spinner"></span>Creating account...';
 
   try {
     const res  = await fetch('/api/register', {
@@ -142,21 +92,16 @@ async function doRegister() {
     const data = await res.json();
 
     if (data.success) {
-      registeredData = data;
-      document.getElementById('walletAddrVal').textContent  = data.wallet_address || '';
-      document.getElementById('publicKeyVal').textContent   = data.public_key || '';
-      document.getElementById('privateKeyVal').textContent  = data.private_key || '';
-      document.getElementById('registerForm').style.display = 'none';
-      document.getElementById('successBox').style.display   = 'block';
+      window.location.href = '/dashboard';
     } else {
       showError(data.error || 'Registration failed');
       btn.disabled = false;
-      btn.innerHTML = 'Create Account & Generate Keys';
+      btn.innerHTML = 'Create Account';
     }
   } catch(e) {
     showError('Connection error: ' + e.message);
     btn.disabled = false;
-    btn.innerHTML = 'Create Account & Generate Keys';
+    btn.innerHTML = 'Create Account';
   }
 }
 
@@ -166,61 +111,6 @@ function showError(msg) {
   el.style.display = 'block';
 }
 
-function copyText(elId, btn) {
-  const text = document.getElementById(elId).textContent;
-  navigator.clipboard.writeText(text).then(() => {
-    const orig = btn.textContent;
-    btn.textContent = '✓ Copied!';
-    btn.style.color = 'var(--green)';
-    setTimeout(() => { btn.textContent = orig; btn.style.color = ''; }, 1500);
-  }).catch(() => {
-    const el = document.getElementById(elId);
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    window.getSelection().removeAllRanges();
-    window.getSelection().addRange(range);
-    document.execCommand('copy');
-    window.getSelection().removeAllRanges();
-    btn.textContent = '✓ Copied!';
-    setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
-  });
-}
-
-async function downloadPDF(type) {
-  // FIX: event উইন্ডো অবজেক্ট হ্যান্ডলিং যেন ক্রস-ব্রাউজারে ক্র্যাশ না করে
-  const btn = window.event ? window.event.target : document.activeElement;
-  const orig = btn.textContent;
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span>Generating PDF...';
-  try {
-    const res = await fetch('/api/generate_wallet_pdf', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        type:           type,
-        wallet_address: registeredData.wallet_address || '',
-        public_key:     registeredData.public_key || '',
-        private_key:    registeredData.private_key || ''
-      })
-    });
-    if (res.ok) {
-      const blob = await res.blob();
-      const url  = URL.createObjectURL(blob);
-      const a    = document.createElement('a');
-      a.href = url;
-      a.download = (type === 'keys') ? 'keys.pdf' : 'wallet.pdf';
-      a.click();
-      URL.revokeObjectURL(url);
-    } else {
-      const err = await res.json();
-      alert('PDF error: ' + (err.error || 'Unknown'));
-    }
-  } catch(e) {
-    alert('PDF generation failed: ' + e.message);
-  }
-  btn.disabled = false;
-  btn.innerHTML = orig;
-}
 </script>
 </body>
 </html>

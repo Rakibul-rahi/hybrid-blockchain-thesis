@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client — {{ profile }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+table.t{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:10px}
+table.t th{text-align:left;color:var(--muted);font-size:8px;text-transform:uppercase;letter-spacing:.07em;padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+table.t td{padding:6px 8px;border-bottom:1px solid rgba(30,45,74,.5);white-space:nowrap}
+.scroll-x{overflow-x:auto}
+.tag{font-family:var(--mono);font-size:8px;padding:2px 6px;border-radius:3px;border:1px solid var(--border);color:var(--muted)}
+.tag.ok{color:var(--green);border-color:rgba(0,255,136,.3);background:rgba(0,255,136,.08)}
+.tag.bad{color:var(--red);border-color:rgba(255,71,87,.3);background:rgba(255,71,87,.08)}
+.tag.warn{color:var(--yellow);border-color:rgba(255,217,0,.3);background:rgba(255,217,0,.08)}
+.tag.info{color:var(--cyan);border-color:rgba(0,212,255,.3);background:rgba(0,212,255,.08)}
+.note{background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--green);border-radius:8px;padding:10px 14px;font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.7;margin-bottom:14px}
+.note b{color:var(--text)}
+.mini-btn{background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:3px 9px;border-radius:4px;font-family:var(--mono);font-size:9px;cursor:pointer}
+.mini-btn:hover{border-color:var(--blue);color:var(--text)}
+.h{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--cyan);margin:14px 0 8px}
+.err{color:var(--red);font-family:var(--mono);font-size:10px;margin-top:8px;white-space:normal}
+.bars{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.bar-row{display:grid;grid-template-columns:110px 1fr 80px;gap:8px;align-items:center;font-family:var(--mono);font-size:9px;color:var(--muted)}
+.bar-bg{background:var(--border);border-radius:3px;height:8px;overflow:hidden}
+.bar{height:100%;border-radius:3px}
+.step.visible{opacity:1;transform:none}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo-title">Client program — your device</div>
+      <div class="user-info">
+        <div>
+          <div class="user-name">profile: {{ profile }}</div>
+          <div class="wallet" id="pkLine">loading…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <div class="tab active" data-tab="upload">⬆ Upload</div>
+    <div class="tab" data-tab="read">⬇ Read</div>
+    <div class="tab" data-tab="access">🔑 Access</div>
+    <div class="tab" data-tab="lajts">◈ LAJTS</div>
+  </div>
+
+  <div class="note">
+    <b>The key K and the plain file exist only here.</b> This program encrypts, splits and locks the key before anything
+    leaves your device, and on reading it rebuilds K and decrypts locally. The node, the storage providers and each single
+    authority never see them. This page is served from 127.0.0.1 only.
+  </div>
+
+  <!-- UPLOAD -->
+  <div class="tab-content active" id="tab-upload">
+    <div class="grid">
+      <div class="card">
+        <div class="card-head"><span class="card-icon">⬆</span><span class="card-title">Upload a file</span></div>
+        <div class="card-body">
+          <div class="fg"><label>File</label>
+            <div class="file-wrap"><div class="file-label" id="fileLabel">📁 Click to choose a file</div>
+              <input type="file" id="fileInput" onchange="$('fileLabel').textContent = this.files[0] ? '📎 '+this.files[0].name+' ('+this.files[0].size.toLocaleString()+' B)' : '📁 Click to choose a file'"></div></div>
+          <div class="fg"><label>Access policy — who may read it</label><select id="policySelect"></select></div>
+          <button class="btn" id="upBtn" onclick="doUpload()">Encrypt → Split → Lock K → Upload shards → Receipt</button>
+          <div class="err" id="upErr"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-icon">◈</span><span class="card-title">Upload pipeline</span></div>
+        <div class="card-body" id="upSteps"><div class="empty"><span class="empty-icon">◈</span>Upload a file to see the nine steps</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-icon">📋</span><span class="card-title">Files uploaded from this profile</span></div>
+      <div class="card-body"><div class="scroll-x" id="myFiles"><div class="empty">Loading…</div></div></div>
+    </div>
+  </div>
+
+  <!-- READ -->
+  <div class="tab-content" id="tab-read">
+    <div class="grid">
+      <div class="card">
+        <div class="card-head"><span class="card-icon">⬇</span><span class="card-title">Read a file</span></div>
+        <div class="card-body">
+          <div class="fg"><label>File ID</label><input id="readId" placeholder="32 hex characters"></div>
+          <button class="btn" id="rdBtn" onclick="doRead()">Get record → shards ∥ authorities → rebuild K → decrypt</button>
+          <div class="err" id="rdErr"></div>
+          <div id="rdSave" style="margin-top:10px"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-icon">◈</span><span class="card-title">Retrieval pipeline</span></div>
+        <div class="card-body" id="rdSteps"><div class="empty"><span class="empty-icon">◈</span>Read a file to see both branches</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-icon">📋</span><span class="card-title">Records on the node (public)</span>
+        <button class="mini-btn" style="margin-left:auto" onclick="loadNodeRecords()">↺ Refresh</button></div>
+      <div class="card-body"><div class="scroll-x" id="nodeRecords"><div class="empty">Loading…</div></div></div>
+    </div>
+  </div>
+
+  <!-- ACCESS -->
+  <div class="tab-content" id="tab-access">
+    <div class="grid">
+      <div class="card">
+        <div class="card-head"><span class="card-icon">🔑</span><span class="card-title">My credentials</span></div>
+        <div class="card-body">
+          <div id="credList" style="margin-bottom:12px"></div>
+          <div class="h">Ask the issuer for a credential</div>
+          <div class="fg"><label>Attributes (name=value, comma separated)</label><input id="credAttrs" value="role=member, project=thesis"></div>
+          <div class="fg"><label>Enrolment code</label><input id="enrolCode"></div>
+          <button class="btn" onclick="doCredential()">Request credential</button>
+          <div class="err" id="credErr"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-icon">📜</span><span class="card-title">My access policies</span></div>
+        <div class="card-body">
+          <div id="polList" style="margin-bottom:12px"></div>
+          <div class="h">Create a policy</div>
+          <div class="fg"><label>A reader must hold a credential with (name=value, comma separated)</label><input id="polReq" value="role=member, project=thesis"></div>
+          <div class="fg"><label>Description (optional)</label><input id="polDesc" placeholder="members of project thesis"></div>
+          <button class="btn" onclick="doPolicy()">Create policy</button>
+          <div class="err" id="polErr"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card"><div class="card-body" style="font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.8" id="idBox"></div></div>
+  </div>
+
+  <!-- LAJTS -->
+  <div class="tab-content" id="tab-lajts">
+    <div class="card full">
+      <div class="card-head"><span class="card-icon">◈</span><span class="card-title">This device's telemetry and LAJTS decisions</span>
+        <button class="mini-btn" style="margin-left:auto" onclick="loadTelemetry(true,this)">⟳ Probe now</button></div>
+      <div class="card-body" id="lajtsBody"><div class="empty">Loading…</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function short(s,n){s=String(s||'');return s.length>n?s.slice(0,n)+'…':s;}
+function f1(v){return Number(v).toFixed(1);}
+function pairs(text){const o={};text.split(',').forEach(p=>{const i=p.indexOf('=');if(i>0)o[p.slice(0,i).trim()]=p.slice(i+1).trim();});return o;}
+function reqText(r){return Object.entries(r||{}).map(([k,v])=>k+'='+v).join(', ');}
+async function api(url,opts){const r=await fetch(url,opts);return r.json();}
+async function post(url,body){return api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}
+
+document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', function(){
+  document.querySelectorAll('.tab-content,.tab').forEach(t => t.classList.remove('active'));
+  $('tab-'+this.dataset.tab).classList.add('active'); this.classList.add('active');
+  if(this.dataset.tab==='read') loadNodeRecords();
+  if(this.dataset.tab==='lajts') loadTelemetry(false);
+}));
+
+function steps(list){
+  return '<div class="steps">'+list.map(s => '<div class="step visible '+(s.cls||'success')+'"><div class="step-num">'+esc(s.n)+'</div><div class="step-content">' +
+    '<div class="step-title">'+esc(s.title)+'</div><div class="step-detail">'+esc(s.detail)+'</div>'+(s.sub?'<div class="step-sub">'+esc(s.sub)+'</div>':'')+'</div></div>').join('')+'</div>';
+}
+
+// ── state ────────────────────────────────────────────────
+let state = null;
+async function loadState(){
+  state = await api('/api/state');
+  $('pkLine').textContent = 'owner key ' + short(state.owner_pk, 28);
+  if(!$('enrolCode').value) $('enrolCode').value = state.enrol_code || '';
+  const sel = $('policySelect'); const keep = sel.value; sel.innerHTML = '';
+  if(!state.policies.length) sel.innerHTML = '<option value="">— create a policy on the Access tab first —</option>';
+  state.policies.forEach(p => { const o=document.createElement('option'); o.value=p.id;
+    o.textContent = reqText(p.require)+'  ['+short(p.id,10)+']'; sel.appendChild(o); });
+  if(keep) sel.value = keep;
+  $('credList').innerHTML = state.credentials.length ? state.credentials.map(c =>
+    '<div class="tx-item" style="margin-bottom:6px"><span class="tag info">'+esc(c.scheme.toUpperCase())+'</span> <span style="font-family:var(--mono);font-size:10px">'+esc(reqText(c.attributes))+'</span></div>').join('')
+    : '<div class="empty">No credentials yet. Without one you cannot read any file.</div>';
+  $('polList').innerHTML = state.policies.length ? state.policies.map(p =>
+    '<div class="tx-item" style="margin-bottom:6px"><div style="font-family:var(--mono);font-size:10px">require: '+esc(reqText(p.require))+'</div><div class="tx-cid">policy ID '+esc(p.id)+'</div></div>').join('')
+    : '<div class="empty">No policies yet.</div>';
+  $('idBox').innerHTML = 'Owner public key (ECDSA P-256): <span style="color:var(--cyan)">'+esc(state.owner_pk)+'</span><br>' +
+    'Node: '+esc(state.node_url)+' ('+esc(state.mode)+'-client mode) · Issuer: '+esc(state.issuer.url)+' · credential scheme: '+esc(state.issuer.scheme.toUpperCase()) +
+    (state.issuer.scheme==='bbs' ? ' — the authorities learn only the attributes the policy asks for, never who you are.' : ' — fallback scheme: the authorities see your holder key.');
+  $('myFiles').innerHTML = state.files.length ? '<table class="t"><tr><th>Name</th><th>File ID</th><th>Size</th><th>(k,n) + (t,m)</th><th>Stored</th><th>Endpoints</th><th>Upload to receipt</th><th></th></tr>' +
+    state.files.map(f => '<tr><td>'+esc(f.name)+'</td><td style="color:var(--cyan)">'+esc(f.file_id)+'</td><td>'+f.plain_bytes.toLocaleString()+' B</td><td>('+f.k+','+f.n+') + ('+f.t+','+f.m+')</td>' +
+      '<td>×'+(f.stored_bytes/f.cipher_bytes).toFixed(2)+'</td><td>'+esc(f.endpoints.join(', '))+'</td><td>'+f1(f.timings.total_ms)+' ms</td>' +
+      '<td><button class="small-btn dl-btn" onclick="readFile(\''+f.file_id+'\')">⬇ Read</button></td></tr>').join('')+'</table>'
+    : '<div class="empty"><span class="empty-icon">📋</span>Nothing uploaded from this profile yet</div>';
+}
+
+// ── upload ───────────────────────────────────────────────
+async function doUpload(){
+  const file = $('fileInput').files[0]; $('upErr').textContent = '';
+  if(!file){ $('upErr').textContent = 'Choose a file.'; return; }
+  const btn = $('upBtn'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Working on this device…';
+  const fd = new FormData(); fd.append('file', file); fd.append('policy_id', $('policySelect').value);
+  try{
+    const d = await api('/api/upload',{method:'POST',body:fd});
+    if(!d.success){ $('upErr').textContent = d.error; }
+    else{ const r = d.result, t = r.timings;
+      $('upSteps').innerHTML = steps([
+        {n:'1',title:'Start',detail:'fileID '+r.file_id,sub:'random 128-bit identifier'},
+        {n:'2',title:'Encrypt — AES-256-GCM ('+f1(t.encrypt_ms)+' ms)',detail:r.plain_bytes.toLocaleString()+' B → '+r.cipher_bytes.toLocaleString()+' B ciphertext',sub:'random key K and 96-bit nonce; K stays on this device'},
+        {n:'3',title:'Read the LAJTS decision ('+f1(t.decision_ms)+' ms)',detail:'('+r.k+','+r.n+') + ('+r.t+','+r.m+')',sub:'cached per size class — nothing probed during the upload'},
+        {n:'4',title:'Split ∥ lock ('+f1(t.split_lock_ms)+' ms)',detail:'4A Reed-Solomon → '+r.n+' shards, CIDs computed locally · 4B E(K) = TDH2(K) under label L',sub:'L = SHA-256(fileID, policyID, owner key); no authority contacted'},
+        {n:'5',title:'Upload shards ('+f1(t.upload_ms)+' ms)',detail:r.endpoints.join(', '),sub:'all '+r.n+' at once, one per failure domain; stored ×'+(r.stored_bytes/r.cipher_bytes).toFixed(2)},
+        {n:'6',title:'Build and sign the record ('+f1(t.record_ms)+' ms)',detail:'record hash '+short(r.record_hash,32),sub:'self-contained record, '+r.record_bytes+' bytes, ECDSA'},
+        {n:'7',title:'Admit and receipt ('+f1(t.admit_ms)+' ms)',detail:'signed receipt verified — your wait ends here: '+f1(t.total_ms)+' ms',sub:'node checked the signature, timestamp and E(K) validity proof'},
+        {n:'8',cls:'info',title:'Batch (background)',detail:'closes at B records or after Delta',sub:'not on your critical path'},
+        {n:'9',cls:'info',title:'Anchor (background)',detail:'Merkle root + BatchCID committed to the chain',sub:'until then: protected by your signature and the receipt'}]);
+      $('fileInput').value = ''; $('fileLabel').textContent = '📁 Click to choose a file'; loadState(); }
+  }catch(e){ $('upErr').textContent = 'Error: '+e.message; }
+  btn.disabled = false; btn.textContent = 'Encrypt → Split → Lock K → Upload shards → Receipt';
+}
+
+// ── read ─────────────────────────────────────────────────
+function readFile(id){ document.querySelector('.tab[data-tab="read"]').click(); $('readId').value = id; doRead(); }
+async function doRead(){
+  const btn = $('rdBtn'); $('rdErr').textContent = ''; $('rdSave').innerHTML = '';
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Reading…';
+  try{
+    const d = await post('/api/retrieve',{file_id:$('readId').value});
+    if(!d.success){ $('rdErr').textContent = '✗ '+d.error; $('rdSteps').innerHTML = '<div class="empty" style="color:var(--red)">Read refused</div>'; }
+    else{ const s = d.stats, t = s.timings, st = s.storage, au = s.authority;
+      const top = Math.max(t.t_record_ms + t.t_branches_ms + t.t_decode_ms + t.t_aes_ms, 1);
+      const bar = (label,v,color) => '<div class="bar-row"><span>'+label+'</span><div class="bar-bg"><div class="bar" style="width:'+Math.min(100,v/top*100)+'%;background:'+color+'"></div></div><span>'+f1(v)+' ms</span></div>';
+      $('rdSteps').innerHTML = steps([
+        {n:'1',title:'Record ('+f1(t.t_record_ms)+' ms)',detail:'from '+s.record_source+' — '+(s.anchored?'Merkle proof verified against the anchored root':'not yet anchored: owner signature + node receipt verified'),sub:'('+s.k+','+s.n+') + ('+s.t+','+s.m+')'},
+        {n:'2A',title:'Storage branch ('+f1(t.t_shards_ms)+' ms)',detail:'shards '+JSON.stringify(st.shards_used)+' — '+(st.systematic?'the k data shards: joined':'Reed-Solomon decoded'),
+         sub:st.requested+' requested, '+st.hedges+' hedge(s)'+(st.failures.length?' · discarded: '+st.failures.join('; '):'')+' · each checked against its CID'},
+        {n:'2B',title:'Authority branch ('+f1(t.t_auth_ms)+' ms)',detail:'first '+au.replies_used.length+' valid replies from authorities '+JSON.stringify(au.replies_used)+' of '+au.asked+' asked',
+         sub:'proof bound to a one-time key; replies encrypted to it; DLEQ checked'+(au.rejected.length?' · discarded: '+au.rejected.join('; '):'')},
+        {n:'4',title:'Rebuild K',detail:'Lagrange-combined '+au.replies_used.length+' partial decryptions on this device',sub:'no single authority saw K'},
+        {n:'5',title:'Decrypt — AES-256-GCM ('+f1(t.t_aes_ms)+' ms)',detail:d.name+' · '+s.plain_bytes.toLocaleString()+' B, tag verified',sub:'read latency '+f1(t.total_ms)+' ms · '+s.rounds+' dependent network round(s)'}]) +
+        '<div class="bars">'+bar('T_record',t.t_record_ms,'var(--blue)')+bar('T_shards',t.t_shards_ms,'var(--cyan)')+bar('T_auth',t.t_auth_ms,'var(--purple)')+
+        bar('max(…) waited',t.t_branches_ms,'var(--green)')+bar('T_decode',t.t_decode_ms,'var(--yellow)')+bar('T_AES',t.t_aes_ms,'var(--yellow)')+'</div>';
+      $('rdSave').innerHTML = '<a class="auth-link" style="color:var(--green);font-family:var(--mono);font-size:11px" href="/api/download/'+d.token+'">⬇ Save '+esc(d.name)+'</a>'; }
+  }catch(e){ $('rdErr').textContent = 'Error: '+e.message; }
+  btn.disabled = false; btn.textContent = 'Get record → shards ∥ authorities → rebuild K → decrypt';
+}
+async function loadNodeRecords(){
+  const d = await api('/api/node_records');
+  if(!d.success){ $('nodeRecords').innerHTML = '<div class="empty" style="color:var(--red)">'+esc(d.error)+'</div>'; return; }
+  $('nodeRecords').innerHTML = d.records.length ? '<table class="t"><tr><th>File ID</th><th>Status</th><th>(k,n) + (t,m)</th><th>Ciphertext</th><th>Policy requires</th><th>You</th><th></th></tr>' +
+    d.records.map(r => '<tr><td style="color:var(--cyan)">'+esc(r.file_id)+'</td><td>'+(r.status==='anchored'?'<span class="tag ok">block #'+r.block_index+'</span>':'<span class="tag warn">mempool</span>')+'</td>' +
+      '<td>('+r.k+','+r.n+') + ('+r.t+','+r.m+')</td><td>'+r.size.toLocaleString()+' B</td><td>'+esc(reqText(r.require)||'?')+'</td>' +
+      '<td>'+(r.mine?'<span class="tag info">owner</span> ':'')+(r.can_read?'<span class="tag ok">credential matches</span>':'<span class="tag bad">no matching credential</span>')+'</td>' +
+      '<td><button class="small-btn dl-btn" onclick="$(\'readId\').value=\''+r.file_id+'\';doRead()">⬇ Read</button></td></tr>').join('')+'</table>'
+    : '<div class="empty">The node has no records yet</div>';
+}
+
+// ── access ───────────────────────────────────────────────
+async function doCredential(){
+  $('credErr').textContent = '';
+  const d = await post('/api/credential',{attributes:pairs($('credAttrs').value),enrol_code:$('enrolCode').value});
+  if(!d.success) $('credErr').textContent = d.error; loadState();
+}
+async function doPolicy(){
+  $('polErr').textContent = '';
+  const d = await post('/api/policy',{require:pairs($('polReq').value),description:$('polDesc').value});
+  if(!d.success) $('polErr').textContent = d.error; loadState();
+}
+
+// ── LAJTS ────────────────────────────────────────────────
+async function loadTelemetry(probe,btn){
+  if(btn){btn.disabled=true;btn.textContent='Probing…';}
+  const d = await api('/api/telemetry',{method:probe?'POST':'GET'});
+  if(btn){btn.disabled=false;btn.textContent='⟳ Probe now';}
+  if(!d.success){ $('lajtsBody').innerHTML = '<div class="empty" style="color:var(--red)">'+esc(d.error)+'</div>'; return; }
+  const L = d.limits, ms = v => (v*1000).toFixed(1)+' ms';
+  let h = '<div class="h">Decision per file-size class — uploads just read these</div><div class="scroll-x"><table class="t"><tr><th>Class</th><th>(k,n) + (t,m)</th><th>Predicted read</th><th>A_joint ≥ '+L.A_min+'</th><th>R_c ≤ '+L.R_max+'</th><th>n/k ≤ '+L.O_max+'</th><th>Endpoints (fastest first)</th></tr>' +
+    Object.entries((d.decisions||{}).classes||{}).map(([n,c]) => '<tr><td>'+esc(n)+'</td><td style="color:var(--green)">'+esc(c.config)+'</td><td>'+ms(c.predicted_s)+'</td><td>'+c.a_joint.toFixed(5)+'</td><td>'+c.r_c.toFixed(4)+'</td><td>'+c.overhead.toFixed(2)+'</td><td>'+esc(c.endpoints.join(', '))+(c.feasible?'':' <span class="tag bad">best effort</span>')+'</td></tr>').join('')+'</table></div>';
+  h += '<div class="h">Storage endpoints as seen from this device</div><div class="scroll-x"><table class="t"><tr><th>Endpoint</th><th>State</th><th>p_s</th><th>RTT</th><th>Bandwidth</th><th>Kind</th></tr>' +
+    d.storage.map(s => '<tr><td>'+esc(s.id)+'</td><td>'+(s.up?'<span class="tag ok">up</span>':'<span class="tag bad">down</span>')+'</td><td>'+s.p.toFixed(4)+'</td><td>'+ms(s.rtt_s)+'</td><td>'+(s.bw_bps/1e6).toFixed(2)+' MB/s</td><td>'+(s.emulated?'<span class="tag warn">emulated</span>':'<span class="tag info">real</span>')+'</td></tr>').join('')+'</table></div>';
+  h += '<div class="h">Authorities</div><div class="scroll-x"><table class="t"><tr><th>Authority</th><th>State</th><th>p_a</th><th>Round trip + checks</th></tr>' +
+    d.authorities.map(a => '<tr><td>'+esc(a.id)+'</td><td>'+(a.up?'<span class="tag ok">up</span>':'<span class="tag bad">down</span>')+'</td><td>'+a.p.toFixed(4)+'</td><td>'+ms(a.time_s)+'</td></tr>').join('')+'</table></div>';
+  $('lajtsBody').innerHTML = h;
+}
+
+loadState();
+</script>
+</body>
+</html>

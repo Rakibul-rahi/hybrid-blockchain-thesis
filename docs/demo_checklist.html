@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thesis Demo Checklist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a run sheet you keep open beside the terminal during a live demo
+   IDEA a railway timetable: departures in huge hanging numerals, platform = command
+   PICTURE the 10-minute demo drawn as one timeline strip, each stop a block at true length
+   COLOUR white, black, signal red for "do this now", one grey; night #0e0e0e
+   TYPE Archivo expanded 800 for numerals and titles + Archivo text
+   LAYOUT title over the strip; then sections in one column with a wide left time column; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0b0b0b,#f2f2f2);--grey:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#d9d9d9,#2c2c2c);--red:light-dark(#e4002b,#ff4d63);--soft:light-dark(#f4f4f4,#1a1a1a);--code:light-dark(#111,#000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+h1,h2,.t{font-family:Archivo,system-ui,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+h1{font-size:clamp(32px,5vw,50px);margin:0 0 10px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);margin:0 0 6px;border-top:6px solid var(--ink);padding-top:14px}
+.lede{max-width:62ch;margin:0;color:var(--ink)}
+.sub{color:var(--grey);margin:0 0 18px;max-width:66ch}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px 32px;margin-bottom:22px}
+.meter{min-width:220px}
+.meter b{font-family:Archivo,sans-serif;font-stretch:112%;font-size:40px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.meter span{color:var(--grey)}
+.bar{height:8px;background:var(--line);margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+.strip{display:flex;border:2px solid var(--ink)}
+.seg{flex:var(--m) 1 0;padding:10px 10px 12px;border-right:2px solid var(--ink);text-decoration:none;color:var(--ink);background:var(--bg);transition:background .2s}
+.seg:last-child{border-right:0}
+.seg:hover{background:var(--soft)}
+.seg.done{background:var(--ink);color:var(--bg)}
+.seg small{display:block;font-variant-numeric:tabular-nums;font-weight:700;color:inherit;opacity:.7;white-space:nowrap}
+.seg strong{display:block;font-size:14px;line-height:1.2;margin-top:4px}
+.axis{display:flex;justify-content:space-between;color:var(--grey);font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums}
+nav.scroll{display:flex;gap:6px 22px;flex-wrap:nowrap;overflow-x:auto;padding:12px max(5vw,16px);border-block:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--ink);font-weight:600;text-decoration:none;padding:6px 0}
+nav.scroll a:hover{color:var(--red)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:0 24px;padding:16px 0;border-bottom:1px solid var(--line)}
+.row .t{font-size:clamp(28px,3.4vw,40px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .t small{display:block;font-size:13px;font-weight:600;font-stretch:100%;letter-spacing:0;color:var(--grey);margin-top:6px}
+.row.cue .t{color:var(--red)}
+.chk{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.chk input{appearance:none;flex:none;width:26px;height:26px;margin:2px 0 0;border:2px solid var(--ink);background:var(--bg);cursor:pointer;display:grid;place-content:center}
+.chk input:checked{background:var(--red);border-color:var(--red)}
+.chk input:checked::after{content:"";width:12px;height:7px;border:3px solid #fff;border-top:0;border-right:0;transform:translateY(-2px) rotate(-45deg)}
+.chk input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.chk .h{font-weight:700;font-size:17px}
+.chk:has(input:checked) .h{text-decoration:line-through;text-decoration-thickness:2px;color:var(--grey)}
+.body{padding-left:38px}
+.body p{margin:6px 0;max-width:68ch}
+.body ul{margin:6px 0;padding-left:20px;max-width:68ch}
+.say{border-left:4px solid var(--red);padding:4px 0 4px 12px;margin:10px 0;font-style:italic;max-width:68ch}
+.cmd{display:flex;align-items:stretch;margin:8px 0;background:var(--code);color:#f2f2f2;max-width:780px}
+.cmd pre{margin:0;padding:10px 12px;flex:1;overflow-x:auto;font:14px/1.45 ui-monospace,Consolas,monospace}
+.cmd button{flex:none;min-width:64px;min-height:44px;border:0;border-left:1px solid #333;background:transparent;color:#f2f2f2;font:600 14px Archivo,sans-serif;cursor:pointer}
+.cmd button:hover{background:#2a2a2a}
+.cmd button:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+code{font:14px ui-monospace,Consolas,monospace;background:var(--soft);padding:1px 5px;overflow-wrap:anywhere}
+a.url{color:var(--red);font-weight:600;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;max-width:1000px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--grey);font-weight:600;border-bottom:2px solid var(--ink)}
+td:first-child{font-weight:700;width:34%}
+.reset{margin-top:18px;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:600 15px Archivo,sans-serif;cursor:pointer}
+.reset:hover{background:var(--soft)}
+.note{font-size:14px;color:var(--grey)}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}.row .t{font-size:28px;margin-bottom:6px}.row .t small{display:inline;margin-left:8px}.body{padding-left:0}.seg strong{font-size:13px}.seg{padding:8px 6px}.strip{flex-wrap:wrap}.seg{flex-basis:30%;border-bottom:2px solid var(--ink)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:block;border:0;padding:3px 0;width:auto}}
+@media(prefers-reduced-motion:reduce){.bar i,.seg{transition:none}}
+@media print{nav.scroll,.reset,.cmd button{display:none}.cmd{background:#fff;color:#000;border:1px solid #000}.band{padding-block:14px}}
+</style>
+</head>
+<body>
+
+<header class="band">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Thesis demo checklist</h1>
+    <p class="lede">Everything for showing the off-chain storage prototype on your laptop with Docker: what to install, what to do the day before, and a 10-minute script for the demo itself.</p>
+   </div>
+   <div class="meter" aria-live="polite">
+    <b id="cnt">0 / 0</b> <span>steps done</span>
+    <div class="bar"><i id="fill"></i></div>
+   </div>
+  </div>
+  <div class="strip" id="strip"></div>
+  <div class="axis"><span>0:00</span><span>The demo, at true length</span><span>10:00</span></div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#install">1 · Install</a><a href="#before">2 · Day before</a><a href="#morning">3 · Before the teacher arrives</a><a href="#run">4 · Run sheet</a><a href="#fix">If something breaks</a><a href="#after">Afterwards</a>
+</nav>
+
+<main>
+<section class="band" id="install"><div class="wrap">
+ <h2>Install on the laptop</h2>
+ <p class="sub">Only two programs. Python and the libraries come inside the Docker image.</p>
+ <div id="s-install"></div>
+</div></section>
+
+<section class="band" id="before"><div class="wrap">
+ <h2>The day before, with internet</h2>
+ <p class="sub">The first build downloads about 200 MB. After this, the demo runs offline.</p>
+ <div id="s-before"></div>
+</div></section>
+
+<section class="band" id="morning"><div class="wrap">
+ <h2>Before the teacher arrives</h2>
+ <p class="sub">Start everything 10 minutes early, so the demo begins with it already running.</p>
+ <div id="s-morning"></div>
+</div></section>
+
+<section class="band" id="run"><div class="wrap">
+ <h2>Run sheet: the 10-minute demo</h2>
+ <p class="sub">Times are when each part starts. Red lines are what to say.</p>
+ <div id="s-run"></div>
+</div></section>
+
+<section class="band" id="fix"><div class="wrap">
+ <h2>If something breaks</h2>
+ <p class="sub">The usual problems and how to fix them. All commands run in the project folder.</p>
+ <div class="scroll">
+ <table class="stack">
+  <thead><tr><th>What you see</th><th>Fix</th></tr></thead>
+  <tbody id="s-fix"></tbody>
+ </table>
+ </div>
+</div></section>
+
+<section class="band" id="after"><div class="wrap">
+ <h2>Afterwards</h2>
+ <div id="s-after"></div>
+ <button class="reset" id="reset" type="button">Untick everything</button>
+ <p class="note">Ticks are saved in this browser only.</p>
+</div></section>
+</main>
+
+<script>
+{
+const C = s => `<div class="cmd"><pre>${s}</pre><button type="button" data-copy>Copy</button></div>`;
+const L = u => `<a class="url" href="${u}">${u}</a>`;
+
+const install = [
+ {id:"i1", h:"Turn on WSL 2 (needs administrator)", b:`<p>Start → type PowerShell → right-click → <b>Run as administrator</b>, then run:</p>${C("wsl --install")}<p>Restart the laptop afterwards.</p>`},
+ {id:"i2", h:"Install Docker Desktop", b:`<p>Download it from ${L("https://www.docker.com/products/docker-desktop/")}. When asked, choose <b>WSL 2</b> (not Hyper-V). Open it once and accept the terms.</p>`},
+ {id:"i3", h:"Optional: cap Docker at 4 GB of RAM", b:`<p>Create <code>C:\\Users\\&lt;you&gt;\\.wslconfig</code> containing:</p>${C("[wsl2]\nmemory=4GB\nprocessors=4")}<p>Then run <code>wsl --shutdown</code> and reopen Docker Desktop.</p>`},
+ {id:"i4", h:"Copy the project folder to the laptop", b:`<p>USB or Google Drive. Leave out <code>.venv</code>, <code>testbed_data</code>, <code>node_data</code>, <code>client_data</code> and <code>evaluation\\run</code>: Docker does not use them. Keep <code>evaluation\\results\\figures</code> for the graphs.</p><p>If you use GitHub, push <code>Dockerfile</code>, <code>docker-compose.yml</code> and <code>.dockerignore</code>, and never <code>.env</code>.</p>`}
+];
+
+const before = [
+ {id:"b1", h:"Go offline-safe", b:`<p>In <code>.env</code> in the project folder (create it if missing), set:</p>${C("REAL_PROVIDERS=off")}<p>Then a bad classroom Wi-Fi cannot slow the demo by trying to reach Filebase.</p>`},
+ {id:"b2", h:"Build the image", b:`<p>Open PowerShell in the project folder (Shift + right-click in the folder → Open PowerShell window here):</p>${C("docker compose --profile bob build")}`},
+ {id:"b3", h:"Full rehearsal, timed", b:`<p>Run the whole run sheet below once, start to finish, on the laptop. Note the file ID you get, and check the timings.</p>`},
+ {id:"b4", h:"Record a backup video", b:`<p>During the rehearsal press <b>Win + Alt + R</b> to screen-record. If anything fails on the day, you can show the recording.</p>`},
+ {id:"b5", h:"Prepare the files to show", b:`<p>Put a small PDF (under 2 MB) on the desktop to upload, and open <code>evaluation\\results\\figures</code> in Explorer.</p>`},
+ {id:"b6", h:"Stop it again", b:C("docker compose --profile bob down")}
+];
+
+const morning = [
+ {id:"m1", h:"Plug in the charger, close other apps", b:`<p>Close heavy apps (games, many Chrome tabs). Turn off Windows notifications (Focus assist).</p>`},
+ {id:"m2", h:"Open Docker Desktop and wait for “Engine running”", b:`<p>Bottom-left of the Docker window turns green. Takes up to a minute.</p>`},
+ {id:"m3", h:"Start the containers", b:`${C("docker compose --profile bob up -d")}<p>Wait until <code>docker compose ps</code> shows <b>bcp-testbed … (healthy)</b>.</p>`},
+ {id:"m4", h:"Open three browser tabs", b:`<p>${L("http://127.0.0.1:5000")} node dashboard<br>${L("http://127.0.0.1:5050")} owner (default profile)<br>${L("http://127.0.0.1:5051")} second reader (bob)</p>`},
+ {id:"m5", h:"Make the terminal font large", b:`<p>Ctrl + scroll wheel in the PowerShell window, so the teacher can read the attack output.</p>`}
+];
+
+const run = [
+ {id:"r1", t:"0:00", m:1.5, n:"Architecture", h:"Show the parts in Docker Desktop", b:`<p>Containers tab: <b>bcp-testbed</b> and <b>bcp-client</b>.</p><p class="say">One container runs 17 separate processes: 8 storage providers, 7 authorities, the credential issuer and the node. The client is a separate program, and it is the only place the key and the plain file ever exist.</p>`},
+ {id:"r2", t:"1:30", m:1, n:"Node", h:"Show the node dashboard", b:`<p>${L("http://127.0.0.1:5000")}: chain height, endpoints, LAJTS view.</p><p class="say">The node only ever sees public records and ciphertext. There is deliberately no upload-a-file route on it.</p>`},
+ {id:"r3", t:"2:30", m:2, n:"Upload", h:"Upload as the owner", b:`<p>${L("http://127.0.0.1:5050")}</p><ul><li><b>Access</b>: request a credential with <code>role=member</code>, <code>project=thesis</code>, and create a policy requiring the same.</li><li><b>Upload</b>: pick the PDF. Point at the chosen (k, n) and (t, m), the endpoints, and the upload time.</li><li>Copy the file ID.</li></ul><p class="say">LAJTS picked the storage threshold and the decryption threshold together, to meet the availability, risk and overhead limits at the lowest latency.</p>`},
+ {id:"r4", t:"4:30", m:1, n:"Batch", h:"Watch the record get anchored", b:`<p>Back on the node dashboard. Within about 15 s a new block appears.</p><p class="say">Records are batched by a dual trigger: 10 records or 15 seconds, whichever comes first. The batch's Merkle root goes on chain, so each record has a proof of inclusion.</p>`},
+ {id:"r5", t:"5:30", m:1.5, n:"Read", h:"Read it as a second person", b:`<p>${L("http://127.0.0.1:5051")} (bob): <b>Access</b> → request <code>role=member</code>, <code>project=thesis</code> → <b>Read</b> → paste the file ID. Point at the read time (about 100 ms here) and the two parallel branches.</p><p>Then show a reader who does <b>not</b> match the policy:</p>${C("docker compose exec client python client_cli.py --profile carol credential --attr role=guest --attr project=thesis")}${C("docker compose exec client python client_cli.py --profile carol get &lt;fileID&gt;")}<p>Expected: <code>no credential on this device satisfies the file's access policy</code>.</p>`},
+ {id:"r6", t:"7:00", m:2, n:"Attacks", h:"Run the 7 attacks live (about 10 s)", b:`${C("docker compose run --rm --no-deps testbed python -m evaluation.part_c")}<p>Expected last line: <b>7/7 attacks failed as required.</b></p><p class="say">Copied key, altered key, replayed request, stale timestamp, a lying authority, a corrupted shard and an altered record: each one is caught.</p>`},
+ {id:"r7", t:"9:00", m:1, n:"Results", h:"Show the evaluation graphs", b:`<p>From <code>evaluation\\results\\figures</code>: latency per strategy (Part A), the ablation (Part B), failures (Part D). Do not re-run Parts A and B live: they take too long on a laptop.</p>`}
+];
+
+const fix = [
+ ["“failed to connect to the docker API”", "Docker Desktop is not running. Open it and wait for “Engine running”."],
+ ["“docker is not recognized”", "Close the terminal and open a new one, since it was open before Docker was installed."],
+ ["“port is already allocated”", `Something else uses the port: usually <code>python -m testbed.launch</code> running outside Docker. Stop it (Ctrl + C), then start again.`],
+ ["bcp-testbed stays “starting” or “unhealthy”", `See why: <code>docker compose logs testbed --tail 50</code>. One process's own log: <code>docker compose exec testbed tail -n 30 /app/testbed_data/logs/node.log</code>`],
+ ["Client says “LAJTS found no usable configuration”", "Telemetry has not finished its first probe. Wait 30 seconds and try again."],
+ ["Upload or read is very slow", `Check <code>REAL_PROVIDERS=off</code> in <code>.env</code>, then <code>docker compose up -d</code> again. Close other heavy apps.`],
+ ["Something is badly broken and time is short", `Start fresh (deletes keys and chain): <code>docker compose --profile bob down -v</code> then <code>docker compose --profile bob up -d</code>. Or play the backup video.`]
+];
+
+const after = [
+ {id:"a1", h:"Stop everything", b:`${C("docker compose --profile bob down")}<p>Data is kept. Add <code>-v</code> to wipe keys, chain and profiles.</p>`},
+ {id:"a2", h:"Quit Docker Desktop", b:`<p>Right-click the whale in the system tray → Quit, so it stops using memory.</p>`}
+];
+
+const item = (x, cls) => x.t
+ ? `<div class="row ${cls||""}"><div class="t">${x.t}<small>${x.m} min · ${x.n}</small></div><div><label class="chk"><input type="checkbox" id="${x.id}"><span class="h">${x.h}</span></label><div class="body">${x.b}</div></div></div>`
+ : `<div class="row"><div class="t" aria-hidden="true">${x.id.slice(1)}</div><div><label class="chk"><input type="checkbox" id="${x.id}"><span class="h">${x.h}</span></label><div class="body">${x.b}</div></div></div>`;
+
+document.getElementById("s-install").innerHTML = install.map(x => item(x)).join("");
+document.getElementById("s-before").innerHTML = before.map(x => item(x)).join("");
+document.getElementById("s-morning").innerHTML = morning.map(x => item(x)).join("");
+document.getElementById("s-run").innerHTML = run.map(x => item(x, "cue")).join("");
+document.getElementById("s-after").innerHTML = after.map(x => item(x)).join("");
+document.getElementById("s-fix").innerHTML = fix.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+document.getElementById("strip").innerHTML = run.map(x => `<a class="seg" href="#${x.id}-row" data-for="${x.id}" style="--m:${x.m}"><small>${x.t}</small><strong>${x.n}</strong></a>`).join("");
+run.forEach(x => { const r = document.getElementById(x.id).closest(".row"); r.id = x.id + "-row"; });
+
+const KEY = "thesis-demo-checklist";
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { saved = {}; }
+const boxes = [...document.querySelectorAll(".chk input")];
+const update = () => {
+ const done = boxes.filter(b => b.checked).length;
+ document.getElementById("cnt").textContent = `${done} / ${boxes.length}`;
+ document.getElementById("fill").style.width = (100 * done / boxes.length) + "%";
+ document.querySelectorAll(".seg").forEach(s => s.classList.toggle("done", document.getElementById(s.dataset.for).checked));
+};
+boxes.forEach(b => {
+ b.checked = !!saved[b.id];
+ b.addEventListener("change", () => {
+  saved[b.id] = b.checked;
+  try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+  update();
+ });
+});
+document.getElementById("reset").addEventListener("click", () => {
+ boxes.forEach(b => { b.checked = false; });
+ saved = {};
+ try { localStorage.removeItem(KEY); } catch (e) {}
+ update();
+});
+document.addEventListener("click", async e => {
+ const btn = e.target.closest("[data-copy]");
+ if (!btn) return;
+ const text = btn.previousElementSibling.textContent;
+ try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; }
+ catch (err) { const r = document.createRange(); r.selectNodeContents(btn.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "Selected"; }
+ setTimeout(() => { btn.textContent = "Copy"; }, 1500);
+});
+update();
+}
+</script>
+</body>
+</html>

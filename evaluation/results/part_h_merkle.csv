@@ -1,0 +1,12 @@
+part,batch_records,root_ms,proof_hashes,log2_B,proof_bytes,verify_ms,verifies
+merkle,1,0.0009,0,0,2,0.0008,True
+merkle,2,0.0024,1,1,88,0.0015,True
+merkle,4,0.005,2,2,175,0.0021,True
+merkle,8,0.0092,3,3,262,0.0027,True
+merkle,16,0.0181,4,4,349,0.0033,True
+merkle,32,0.0356,5,5,436,0.004,True
+merkle,64,0.07,6,6,523,0.0046,True
+merkle,128,0.1424,7,7,610,0.0054,True
+merkle,256,0.2768,8,8,697,0.0058,True
+merkle,512,0.5446,9,9,784,0.0064,True
+merkle,1024,1.0947,10,10,871,0.0071,True

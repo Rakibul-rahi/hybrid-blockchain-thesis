@@ -1,0 +1,678 @@
+% ============================================================
+% Chapter 4 — Experiments and Results Analysis
+%
+% Drop-in chapter for the AUST CSE4250 template. Needs only graphicx
+% (already in the template). booktabs is used if loaded, else \hline.
+% Figures are read from figures/ (copy thesis/figures/ next to main.tex,
+% or change \graphicspath below).
+%
+% Every number here comes from evaluation/results/*.csv (full runs,
+% 24 Nov 2026). Lines marked %% CHECK need your input before submission.
+% ============================================================
+
+\graphicspath{{figures/}{./}{images/}{Figures/}}
+\providecommand{\toprule}{\hline}
+\providecommand{\midrule}{\hline}
+\providecommand{\bottomrule}{\hline}
+
+\chapter{Experiments and Results Analysis}
+\label{ch:results}
+
+\section{Introduction/Overview}
+
+This chapter evaluates the storage system designed in Chapter~3 against the claims made for it.
+A file is encrypted on the user's device, split into $n$ erasure-coded shards of which any $k$ rebuild it, and its key is locked under a $(t,m)$ threshold of independent authorities; LAJTS chooses $(k,n)$ and $(t,m)$ jointly from cached telemetry.
+Eight experiments were run, each answering one question:
+
+\begin{description}
+  \item[Part A] Does LAJTS choose configurations that read quickly, compared with fixed choices, independent selection and an oracle?
+  \item[Part B] How much does each engineering change in the pipeline contribute, and what do the security fixes cost?
+  \item[Part C] Do the security mechanisms stop the attacks they were designed against?
+  \item[Part D] Does a read survive the number of provider and authority failures the thresholds promise?
+  \item[Part E] How do latency and throughput scale with file size and with concurrent readers?
+  \item[Part F] Where do time and storage go inside the pipeline?
+  \item[Part G] How accurate is the latency predictor that LAJTS relies on?
+  \item[Part H] What does anchoring records on the blockchain cost?
+\end{description}
+
+All endpoints in these experiments are \emph{emulated}: eight storage providers and seven authorities run as local processes with injected round-trip delay (20--70\,ms) and bandwidth (1.0--2.0\,MB/s), so results are repeatable but are not measurements of commercial providers.
+Synthetic random files of 41.1\,KB (small), 1\,MB (medium) and 6.7\,MB (large) are used throughout; no personal data is involved.
+The LAJTS limits are $A_{\min}=0.994$ (end-to-end availability), $R_{\max}=0.01$ (compromise risk, with $q=0.05$ per authority) and $O_{\max}=2.0$ (storage overhead $n/k$).
+
+\section{Modern Tools}
+
+Table~\ref{tab:tools} lists the tools used to build and evaluate the system and why each was chosen.
+
+\begin{table}[htbp]
+\centering
+\caption{Tools and platforms used in the implementation and evaluation}
+\label{tab:tools}
+\small
+\begin{tabular}{@{}p{2.3cm}p{3.7cm}p{8.0cm}@{}}
+\toprule
+\textbf{Category} & \textbf{Tool / version} & \textbf{Role and relevance} \\
+\midrule
+Language & Python 3.12.10 & Whole prototype: client, node, authorities, storage endpoints and evaluation harness. \\
+Web framework & Flask 3.1.3, Waitress & HTTP services of the node, the seven authorities, the issuer and the emulated providers. \\
+Cryptography & \texttt{cryptography} 50.0.2 & AES-256-GCM file encryption, ECDSA record signatures, NIST P-256 group for TDH2. \\
+Credentials & \texttt{ursa-bbs-signatures} & BBS+ anonymous credentials bound to the request nonce (ECDSA fallback). \\
+Erasure coding & Own systematic Reed--Solomon over GF($2^8$) & $(k,n)$ shards; systematic so an intact read is a plain join. \\
+Content addressing & Own IPFS-compatible CID code & Shard and batch identifiers computed locally, checked on every fetch. \\
+Storage & Emulated endpoints; Filebase, Pinata, Kubo (optional) & Off-chain shard storage across independent failure domains. \\
+Ledger & Own PoS chain with Merkle batching & Anchors batches of signed records; light clients verify inclusion proofs. \\
+Analysis & matplotlib 3.11.2, psutil & Figures for this chapter; CPU sampling for the energy estimate. \\
+Hardware & Intel Core i5-13400, 15.7\,GB RAM, Windows 11 Pro & Single host running every process (client and all endpoints). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each evaluation runner (\texttt{evaluation/part\_a.py} \ldots\ \texttt{part\_h.py}) starts its own isolated deployment, injects faults through an administrative interface on each endpoint, and writes CSV and JSON results, so every table in this chapter can be regenerated with a single command.
+
+% ------------------------------------------------------------
+\section{Result Analysis}
+% ------------------------------------------------------------
+
+\subsection{Part A: Does LAJTS choose well?}
+
+Six strategies were compared on the same pipeline; only the way $(k,n)+(t,m)$ is chosen differs.
+S1 is a fixed small configuration $(2,3)+(2,3)$, S2 a fixed cautious one $(4,8)+(4,7)$, S3 selects the storage and authority sides independently, S4 is LAJTS with an average-latency predictor, S5 is LAJTS as specified (k-th-fastest predictor), and S6 is an oracle that measures every feasible configuration and keeps the fastest afterwards.
+Each cell is 30 reads (10 for the oracle's candidates) under five conditions: steady, one slow provider, one provider down, one slow authority (all three with stale telemetry), and the slow provider again after telemetry is refreshed.
+
+\begin{table}[htbp]
+\centering
+\caption{Part A, steady state: median read latency (ms) and the configuration chosen}
+\label{tab:parta-steady}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Size} & \textbf{S1} & \textbf{S2} & \textbf{S3} & \textbf{S4} & \textbf{S5 (LAJTS)} & \textbf{S6 (oracle)} \\
+\midrule
+Small (41.1\,KB) & 55.7 & 75.4 & 55.7 & 55.9 & \textbf{55.7} & 55.7 \\
+Medium (1\,MB)   & 285.5 & 196.9 & 196.2 & 205.4 & \textbf{196.3} & 196.2 \\
+Large (6.7\,MB)  & 1752.2 & 1062.5 & 900.8 & 952.4 & \textbf{899.5} & 897.7 \\
+\midrule
+S5 choice & \multicolumn{6}{l}{small $(2,3)+(2,3)$; medium and large $(6,7)+(2,3)$, overhead 1.17} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{a_steady_p50.png}
+\caption{Part A: median read latency of each strategy in steady state.}
+\label{fig:parta-steady}
+\end{figure}
+
+In steady state (Table~\ref{tab:parta-steady}, Figure~\ref{fig:parta-steady}) LAJTS is within 0.2\,\% of the oracle at every size.
+No fixed configuration suits every size: the small configuration S1 is fine for small files but 95\,\% slower than the oracle for large ones, because each of only two data shards must carry half of a 6.7\,MB file; the cautious configuration S2 costs 35\,\% on small files, where fetching four shards and contacting four authorities adds round trips without saving transfer time.
+LAJTS moves from $(2,3)$ for small files to $(6,7)$ for larger ones, which is the behaviour the design intends.
+
+\begin{table}[htbp]
+\centering
+\caption{Part A: regret against the oracle (\%) under each condition}
+\label{tab:parta-regret}
+\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\textbf{Size} & \textbf{Condition} & \textbf{S1} & \textbf{S2} & \textbf{S3} & \textbf{S4} & \textbf{S5} \\
+\midrule
+Medium & Steady              & 45.5 & 0.3 & 0.0 & 4.7 & 0.0 \\
+ & Slow provider       & 39.4 & 6.4 & 7.9 & 11.9 & 9.8 \\
+ & Provider down       & 45.8 & 8.9 & 8.0 & 12.2 & 7.8 \\
+ & Slow authority      & 53.4 & 2.2 & 0.0 & 6.5 & 5.4 \\
+ & Refreshed telemetry & 44.5 & 6.7 & 0.1 & 21.8 & 0.1 \\
+\midrule
+Large & Steady              & 95.2 & 18.3 & 0.3 & 6.1 & 0.2 \\
+ & Slow provider       & 82.4 & 20.1 & 5.8 & 1.4 & 6.5 \\
+ & Provider down       & 80.7 & 19.5 & 5.0 & 0.2 & 5.0 \\
+ & Slow authority      & 93.7 & 18.0 & 0.3 & 6.5 & 0.3 \\
+ & Refreshed telemetry & 84.3 & 20.6 & 4.1 & 4.8 & 4.1 \\
+\midrule
+\multicolumn{2}{@{}l}{Mean over all 15 cells (incl.\ small)$^{*}$} & 44.8 & 20.4 & 2.6 & 5.4 & 3.3 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize $^{*}$The small-file, slow-authority cell uses the 30-read re-measurement described below.}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{a_regret.png}
+\caption{Part A: regret of each strategy against the oracle for medium files.}
+\label{fig:parta-regret}
+\end{figure}
+
+Table~\ref{tab:parta-regret} and Figure~\ref{fig:parta-regret} show what happens when the network changes after the decision was made.
+With stale telemetry LAJTS's regret rises to 5--10\,\%, because it still sends its first requests to the endpoint that has slowed down and recovers only through hedging.
+Once telemetry is refreshed the regret falls back (medium files: 9.8\,\% $\rightarrow$ 0.1\,\%), which confirms that the selector is only as good as its measurements and that periodic refresh matters.
+The k-th-fastest predictor is worth having: S4, which ranks configurations by average shard time, has the higher mean regret (5.4\,\% against 3.3\,\%) and reaches 21.8\,\% after refresh, because an average hides the slowest of the $k$ shards a read must wait for.
+No read failed in any of the 90 cells.
+
+In the first run, the small-file, slow-authority cell showed about 57\,\% regret for every strategy against an oracle reading of 64\,ms, taken from only 10 reads.
+A re-measurement of that cell with 30 reads per strategy did not reproduce it: all small-file configurations read in 98--103\,ms and LAJTS's regret was 4.7\,\%.
+The original oracle reading is therefore treated as a measurement artefact, and the re-measured values are used in the mean of Table~\ref{tab:parta-regret}.
+
+With the default limits, independent selection (S3) performs about as well as joint selection (mean regret 2.6\,\% against 3.3\,\%).
+The authority side almost always settles on the fastest profile $(2,3)$, and an extra parity shard does not slow a read, so S3 reaches the same latency as LAJTS; where they differ, LAJTS uses less storage, for example $(6,7)$ with overhead 1.17 instead of $(6,8)$ with 1.33 for medium and large files.
+
+\paragraph{Tight limits: where joint selection matters.}
+Independent selection requires each side to reach $\sqrt{A_{\min}}$ on its own, whereas LAJTS only requires the product $A_s A_a$ to reach $A_{\min}$.
+When the storage-overhead limit binds, LAJTS can therefore rely on the highly available authority side and spend the overhead budget on a faster storage configuration.
+An offline scan of 126 limit settings ($A_{\min}$, $R_{\max}$, $O_{\max}$) for each of the three file sizes over the cached telemetry (\texttt{evaluation/scan\_limits.py}) found that LAJTS's predicted latency is never worse than S3's, and is better only when $O_{\max}$ binds; for $A_{\min}=0.997$ and $O_{\max}=1.25$, S3 finds no feasible configuration at all while LAJTS chooses $(4,5)+(2,3)$.
+Two of these settings were then measured (steady state, 30 reads per strategy; Table~\ref{tab:parta-tight}).
+
+\begin{table}[htbp]
+\centering
+\caption{Part A under tight limits: independent (S3) against joint selection (S5), steady state}
+\label{tab:parta-tight}
+\small
+\begin{tabular}{@{}llllrrr@{}}
+\toprule
+\textbf{Limits} & \textbf{Size} & \textbf{S3 config} & \textbf{S5 config} & \textbf{S3 p50} & \textbf{S5 p50} & \textbf{S5 faster} \\
+\midrule
+$O_{\max}=1.2$ & Small  & $(5,6)+(2,3)$ & $(5,6)+(2,3)$ & 104.7 & 104.7 & 0.0\,\% \\
+$O_{\max}=1.2$ & Medium & $(5,6)+(2,3)$ & $(6,7)+(2,3)$ & 239.0 & 219.2 & 8.3\,\% \\
+$O_{\max}=1.2$ & Large  & $(5,6)+(2,3)$ & $(6,7)+(2,3)$ & 1041.7 & 908.1 & 12.8\,\% \\
+$A_{\min}=0.998$, $O_{\max}=1.34$ & Small & $(6,8)+(2,3)$ & $(3,4)+(2,3)$ & 102.8 & 100.2 & 2.5\,\% \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize Latency in ms. Other limits at their defaults ($A_{\min}=0.994$, $R_{\max}=0.01$). Measured on a later day than Table~\ref{tab:parta-steady}, so absolute small-file latencies differ; comparisons are within each row.}
+\end{table}
+
+Under $O_{\max}=1.2$, LAJTS reads 8.3\,\% faster than independent selection for medium files and 12.8\,\% for large files, close to the predicted 9.6\,\% and 15.0\,\%, and is within 3.4\,\% and 1.3\,\% of the oracle against S3's 12.8\,\% and 16.2\,\%.
+For small files the gain is small (0--2.5\,\%, against a predicted 29.6\,\% in the second setting), consistent with Part~G, where the predictor ranks small-file configurations poorly.
+Joint selection therefore gives a measurable latency advantage for larger files exactly where the design says it should, when the limits force a trade between the two sides, and otherwise matches independent selection's latency with less storage.
+
+\subsection{Part B: What does each engineering change contribute?}
+
+The pipeline changes made over the original design were switched on one at a time with $(k,n)+(t,m)$ held fixed (Table~\ref{tab:partb}, Figure~\ref{fig:partb}).
+
+\begin{table}[htbp]
+\centering
+\caption{Part B: ablation of pipeline changes, median read latency (ms)}
+\label{tab:partb}
+\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+\textbf{Step} & \textbf{Change added} & \textbf{Rounds} & \textbf{Small} & \textbf{Medium} & \textbf{Large} \\
+\midrule
+B0 & Original pipeline as drawn            & 6 & 317.5 & 479.7 & 1190.6 \\
+B1 & Self-contained record, local lookup   & 2 & 121.2 & 288.9 & 1000.0 \\
+B2 & $k{+}1$ systematic-first fetch, hedging & 2 & 120.7 & 288.7 & 997.5 \\
+B3 & Proof inside the authority request    & 1 & 119.0 & 288.5 & 998.9 \\
+B4 & Connection reuse, local CIDs          & 1 & 73.0 & 187.4 & 897.8 \\
+B5 & TDH2 label checks, encrypted replies  & 1 & 80.0 & 190.8 & 904.3 \\
+\midrule
+\multicolumn{3}{@{}l}{Change B0 $\rightarrow$ B5} & $-74.8$\,\% & $-60.2$\,\% & $-24.1$\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{b_ablation.png}
+\caption{Part B: read latency as each pipeline change is added.}
+\label{fig:partb}
+\end{figure}
+
+The largest single gain comes from the self-contained record (B1): putting the shard locations and the locked key inside the signed record removes four metadata round trips and saves about 190\,ms at every size.
+Connection reuse and locally computed CIDs (B4) save a further 46--101\,ms and make small uploads four times faster (381\,ms $\rightarrow$ 95\,ms).
+Hedging (B2) and moving the proof into the authority request (B3) change the median by less than 3\,ms in steady state: the authority branch already overlaps the storage branch, and hedging is designed for tails under faults, where Part D shows its effect.
+The Revision~3 security fixes (B5) cost 3.5--7.0\,ms per read (1--10\,\%), a small price for closing the attacks tested in Part C.
+Overall the read path is 75\,\% faster for small files, 60\,\% for medium and 24\,\% for large; the gain shrinks with size because transfer time, which no protocol change removes, dominates large reads.
+
+\subsection{Part C: Do the security mechanisms hold?}
+
+Seven attacks were run against live processes; each must fail (Table~\ref{tab:partc}).
+
+\begin{table}[htbp]
+\centering
+\caption{Part C: attack tests (all seven attacks failed as required)}
+\label{tab:partc}
+\small
+\begin{tabular}{@{}cp{5.2cm}p{6.6cm}c@{}}
+\toprule
+\textbf{\#} & \textbf{Attack} & \textbf{Observed defence} & \textbf{Result} \\
+\midrule
+1 & Copy $E(K)$ into a record with another policy and owner & 3/3 authorities reject at the label check; node admission returns HTTP 403 & PASS \\
+2 & Alter one byte of $E(K)$ & Validity proof fails locally and at 3/3 authorities & PASS \\
+3 & Replay a captured request from another machine & Replies arrive but the attacker opens 0 of 3; substituting the attacker's one-time key is rejected (proof bound to the nonce) & PASS \\
+4 & Send a request with an old timestamp & 3/3 authorities reject as stale & PASS \\
+5 & One authority returns a wrong partial decryption & Its DLEQ proof fails; $K$ is recovered from the other two & PASS \\
+6 & Corrupt one stored shard & CID mismatch detected; a spare shard replaces it; file intact & PASS \\
+7 & Alter a record inside an anchored batch & Merkle proof fails against the anchored root & PASS \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Part D: Do reads survive failures?}
+
+Providers holding shards were switched off one at a time, fastest first (the worst case, since those are the ones the reader asks first), and likewise the authorities of the file's profile.
+Telemetry was not refreshed, so the reader had to recover by replacing failed requests.
+
+\begin{table}[htbp]
+\centering
+\caption{Part D: failures tolerated (measured = promised in every case) and median read latency (ms)}
+\label{tab:partd}
+\small
+\begin{tabular}{@{}lccccrr@{}}
+\toprule
+\textbf{Configuration} & \multicolumn{2}{c}{\textbf{Storage}} & \multicolumn{2}{c}{\textbf{Authorities}} & \multicolumn{2}{c}{\textbf{Read p50}} \\
+ & $n-k$ & measured & $m-t$ & measured & none down & max.\ storage down \\
+\midrule
+$(2,3)+(2,3)$         & 1 & 1 & 1 & 1 & 184.5 & 213.4 \\
+$(3,5)+(3,5)$         & 2 & 2 & 2 & 2 & 151.7 & 208.4 \\
+$(4,8)+(4,7)$         & 4 & 4 & 3 & 3 & 134.4 & 239.5 \\
+$(4,5)+(2,3)$ (LAJTS) & 1 & 1 & 1 & 1 & 169.4 & 170.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{d_storage_failures.png}
+\caption{Part D: read success rate and latency as storage providers fail.}
+\label{fig:partd-storage}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{d_authority_failures.png}
+\caption{Part D: read success rate and latency as authorities fail.}
+\label{fig:partd-auth}
+\end{figure}
+
+All 34 cells matched theory (Table~\ref{tab:partd}, Figures~\ref{fig:partd-storage} and~\ref{fig:partd-auth}): every read succeeded while at most $n-k$ providers and $m-t$ authorities were down, including both limits at once, and every read failed one step beyond.
+Failures cost time rather than correctness: with four of eight providers down, $(4,8)$ reads slow from 134\,ms to 240\,ms because missing data shards must be rebuilt from parity.
+The configuration LAJTS chose for this file, $(4,5)+(2,3)$, tolerates only one failure on each side, against four and three for $(4,8)+(4,7)$.
+That is the intended trade: LAJTS takes the fastest configuration that still meets $A_{\min}$, not the most redundant one, and an operator who wants more margin must raise $A_{\min}$.
+
+\subsection{Part E: How does the system scale?}
+
+\begin{table}[htbp]
+\centering
+\caption{Part E: latency and throughput across file sizes (LAJTS choice per size)}
+\label{tab:parte-size}
+\small
+\begin{tabular}{@{}rlrrrr@{}}
+\toprule
+\textbf{Size} & \textbf{Config} & \textbf{Upload p50 (ms)} & \textbf{Read p50 (ms)} & \textbf{Read MB/s} & \textbf{Upload MB/s} \\
+\midrule
+41.1\,KB & $(2,3)+(2,3)$ & 62.9 & 56.7 & 0.73 & 0.65 \\
+100\,KB  & $(2,3)+(2,3)$ & 84.0 & 56.2 & 1.78 & 1.19 \\
+250\,KB  & $(4,5)+(2,3)$ & 120.2 & 75.6 & 3.31 & 2.08 \\
+500\,KB  & $(4,5)+(2,3)$ & 173.3 & 115.5 & 4.33 & 2.89 \\
+1\,MB    & $(6,7)+(2,3)$ & 258.0 & 195.3 & 5.12 & 3.88 \\
+2.5\,MB  & $(6,7)+(2,3)$ & 507.2 & 374.0 & 6.69 & 4.93 \\
+6.7\,MB  & $(6,7)+(2,3)$ & 1154.3 & 900.1 & 7.44 & 5.80 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{e_size.png}
+\caption{Part E: latency and effective throughput against file size.}
+\label{fig:parte-size}
+\end{figure}
+
+Read latency grows roughly linearly with size beyond about 250\,KB, while effective throughput rises from 0.73 to 7.44\,MB/s (Table~\ref{tab:parte-size}, Figure~\ref{fig:parte-size}).
+Below that size a fixed cost of about 55\,ms (the authority round trip and record verification) dominates; above it LAJTS spreads the file over more data shards, so the parallel transfer from six providers exceeds the 2\,MB/s of the fastest single provider.
+
+\begin{table}[htbp]
+\centering
+\caption{Part E: concurrent readers of one 1\,MB file}
+\label{tab:parte-conc}
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+\textbf{Readers} & \textbf{Read p50 (ms)} & \textbf{Read p95 (ms)} & \textbf{Reads/s} & \textbf{Aggregate MB/s} \\
+\midrule
+1 & 189.0 & 254.9 & 5.0 & 5.0 \\
+2 & 196.9 & 298.6 & 9.6 & 9.6 \\
+4 & 185.5 & 308.9 & 19.2 & 19.2 \\
+8 & 250.6 & 346.8 & 29.1 & 29.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{e_concurrency.png}
+\caption{Part E: aggregate throughput and per-read latency with concurrent readers.}
+\label{fig:parte-conc}
+\end{figure}
+
+Throughput scales almost linearly up to four concurrent readers and reaches 29 reads/s with eight, while the median read slows only from 189 to 251\,ms (Table~\ref{tab:parte-conc}, Figure~\ref{fig:parte-conc}).
+Because the client and all fifteen endpoints share one machine, the flattening at eight readers partly reflects CPU contention on the test host rather than a limit of the design.
+
+\subsection{Part F: Where do time and storage go?}
+
+\begin{table}[htbp]
+\centering
+\caption{Part F: time per pipeline stage, median of 20 operations (ms)}
+\label{tab:partf-stages}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Stage} & \textbf{41.1\,KB} $(2,3)$ & \textbf{1\,MB} $(6,7)$ & \textbf{6.7\,MB} $(6,7)$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Upload}} \\
+AES-GCM encrypt                    & 0.05 & 0.60 & 3.77 \\
+Read LAJTS decision                & 0.00 & 0.00 & 0.00 \\
+Reed--Solomon split + TDH2 lock    & 2.21 & 4.51 & 24.54 \\
+Shard upload (parallel)            & 49.30 & 223.82 & 1095.86 \\
+Build and sign record              & 0.23 & 0.18 & 0.17 \\
+Node admission and receipt         & 13.80 & 23.96 & 13.80 \\
+\textbf{Total}                     & \textbf{66.2} & \textbf{250.6} & \textbf{1144.1} \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Read}} \\
+Record and Merkle proof            & 4.79 & 5.07 & 2.26 \\
+Storage branch (shards)            & 32.08 & 184.79 & 888.56 \\
+Authority branch (key)             & 49.15 & 51.69 & 51.09 \\
+Both branches, in parallel         & 51.56 & 189.13 & 894.19 \\
+Reed--Solomon decode               & 0.01 & 2.76 & 4.70 \\
+AES-GCM decrypt                    & 0.04 & 1.64 & 3.66 \\
+\textbf{Total}                     & \textbf{55.7} & \textbf{196.4} & \textbf{900.7} \\
+\midrule
+Storage overhead (stored / plain)  & 1.50 & 1.17 & 1.17 \\
+Signed record size (bytes)         & 842 & 1112 & 1112 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{f_stages.png}
+\caption{Part F: upload and read time per stage.}
+\label{fig:partf-stages}
+\end{figure}
+
+Network transfer dominates every operation (Table~\ref{tab:partf-stages}, Figure~\ref{fig:partf-stages}): shard upload is 74--96\,\% of upload time, and the read is set by the slower of its two parallel branches.
+For small files the authority branch (about 50\,ms) is the bottleneck; from 1\,MB upward the storage branch is.
+Running the two branches in parallel saves almost the whole authority time for medium and large files.
+All local computation together costs under 2\,\% of a large read.
+
+\begin{table}[htbp]
+\centering
+\caption{Part F: CPU cost of the cryptographic and coding operations (median, ms)}
+\label{tab:partf-micro}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Operation (6.7\,MB file)} & $(2,3)$ & $(3,5)$ & $(4,8)$ \\
+\midrule
+Reed--Solomon encode              & 14.09 & 25.91 & 48.44 \\
+Decode, all data shards present   & 1.06 & 2.31 & 1.09 \\
+Decode, one data shard lost       & 13.85 & 13.98 & 12.94 \\
+CID of all $n$ shards             & 7.16 & 8.33 & 10.84 \\
+\midrule
+AES-GCM encrypt / decrypt         & \multicolumn{3}{c}{2.36 / 2.35 (about 2.8\,GB/s)} \\
+\midrule
+\textbf{TDH2 operation (32-byte key)} & $(2,3)$ & $(3,5)$ & $(4,7)$ \\
+\midrule
+Encrypt (lock $K$)                     & 1.70 & 1.69 & 1.73 \\
+Ciphertext / label check               & 2.78 & 2.80 & 2.80 \\
+Partial decryption + DLEQ proof        & 5.19 & 5.32 & 5.31 \\
+DLEQ share check (one share)           & 3.54 & 3.53 & 3.49 \\
+Combine $t$ shares                     & 3.91 & 4.21 & 5.18 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{f_tdh2.png}
+\caption{Part F: cost of each TDH2 threshold operation by authority profile.}
+\label{fig:partf-tdh2}
+\end{figure}
+
+Encoding cost grows with the number of parity shards, from 14\,ms for $(2,3)$ to 48\,ms for $(4,8)$ on a 6.7\,MB file, while decoding is nearly free when every data shard arrives, which is why the reader fetches systematic shards first (Table~\ref{tab:partf-micro}).
+Each TDH2 operation takes 2--5\,ms even in pure Python and barely depends on the profile, so threshold key protection adds little next to a 50\,ms authority round trip (Figure~\ref{fig:partf-tdh2}).
+
+\subsection{Part G: How accurate is the latency predictor?}
+
+For each size, ten feasible configurations spread over the predicted ranking were uploaded and read 15 times each.
+
+\begin{table}[htbp]
+\centering
+\caption{Part G: predictor accuracy (MAPE) and ranking quality (Spearman $\rho$)}
+\label{tab:partg}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{\textbf{k-th fastest (LAJTS)}} & \multicolumn{2}{c}{\textbf{Average (S4)}} \\
+\textbf{Size} & \textbf{Configs} & MAPE (\%) & $\rho$ & MAPE (\%) & $\rho$ \\
+\midrule
+Small  & 10 & 26.5 & 0.22 & 30.9 & 0.22 \\
+Medium & 10 & 9.9 & 0.99 & 13.4 & 0.78 \\
+Large  & 10 & 6.3 & 0.89 & 9.8 & 0.96 \\
+All    & 30 & 14.2 & 0.97 & 18.0 & 0.96 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{g_predictor.png}
+\caption{Part G: predicted against measured median read latency.}
+\label{fig:partg}
+\end{figure}
+
+For medium and large files the k-th-fastest predictor is accurate to 6--10\,\% and orders configurations almost perfectly (Table~\ref{tab:partg}, Figure~\ref{fig:partg}); it is more accurate than the average predictor at every size, which explains S4's higher regret in Part~A.
+For small files the predictor always underestimates, by 3--37\,ms, and its ranking is close to random ($\rho=0.22$).
+The small-file configurations differ by only about 25\,ms in measured latency, so a fixed per-read cost that the model omits (record verification and request handling) is enough to reorder them.
+Because those configurations are so close, the practical cost is small (S5 regret at most 4.7\,\% for small files in Part~A), but adding a fixed per-read term to the model is a clear improvement for future work.
+
+\subsection{Part H: What does anchoring cost?}
+
+\begin{table}[htbp]
+\centering
+\caption{Part H: Merkle batching cost (median of 50 repetitions)}
+\label{tab:parth-merkle}
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+\textbf{Records per batch} & \textbf{Build root (ms)} & \textbf{Proof hashes} & \textbf{Proof bytes} & \textbf{Verify (ms)} \\
+\midrule
+1    & 0.001 & 0  & 2   & 0.001 \\
+16   & 0.018 & 4  & 349 & 0.003 \\
+64   & 0.070 & 6  & 523 & 0.005 \\
+256  & 0.277 & 8  & 697 & 0.006 \\
+1024 & 1.095 & 10 & 871 & 0.007 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Part H: anchoring delay under bursts of records (\texttt{BATCH\_MAX\_RECORDS} = 50, \texttt{BATCH\_MAX\_WAIT\_S} = 2\,s)}
+\label{tab:parth-anchor}
+\small
+\begin{tabular}{@{}rlrr@{}}
+\toprule
+\textbf{Burst} & \textbf{Blocks (records each, trigger)} & \textbf{Delay p50 (s)} & \textbf{Delay max (s)} \\
+\midrule
+1   & 1 (time)                       & 2.39 & 2.39 \\
+10  & 10 (time)                      & 2.11 & 2.11 \\
+50  & 50 (size)                      & 0.60 & 1.04 \\
+120 & 50 (size), 50 (size), 20 (time) & 0.97 & 2.40 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{h_merkle.png}
+\caption{Part H: Merkle proof size and computation time against batch size.}
+\label{fig:parth}
+\end{figure}
+
+Batching many records under one Merkle root is cheap (Table~\ref{tab:parth-merkle}, Figure~\ref{fig:parth}): an inclusion proof grows as $\lceil\log_2 B\rceil$ hashes, 871 bytes for a batch of 1024 records, and verifies in microseconds, so a light client never needs the whole batch.
+Each block header is 383 bytes regardless of batch size, and the off-chain batch costs about 1.44\,KB per record.
+The dual trigger behaves as designed (Table~\ref{tab:parth-anchor}): small bursts wait for the 2\,s timer, while a burst that fills a batch is anchored at once (median 0.6\,s).
+Anchoring is off the read path: a reader can rely on the node's signed receipt before the record is anchored, so this delay never adds to read latency.
+
+% ------------------------------------------------------------
+\section{Impact Analysis and Sustainability}
+% ------------------------------------------------------------
+
+The system addresses a practical problem: individuals and organisations who store files with one cloud provider depend entirely on that provider for availability, confidentiality and honesty.
+By encrypting on the user's device, spreading shards over independent providers and requiring several independent authorities to release a key, the design removes any single point of failure or trust.
+
+\subsection{Sustainability Considerations}
+
+\begin{itemize}
+  \item \textbf{Social impact.} Users keep sole control of their keys and plaintext; no provider, and no minority of authorities, can read or withhold their files. Tamper-evident records (Part C, test~7) support audit and accountability.
+  \item \textbf{Environmental impact.} Erasure coding stores 1.17--1.5 times the file size (Part F) instead of the 3 times of triple replication, cutting disk use, and the energy that goes with it, by half or more. The whole evaluation consumed 0.044\,kWh (Section~\ref{sec:carbon}).
+  \item \textbf{Economic sustainability.} Lower storage overhead lowers provider bills; the system works with commodity S3-compatible and IPFS providers, so no special infrastructure is required.
+  \item \textbf{Accessibility and inclusion.} A light client verifies records with block headers and short Merkle proofs (under 1\,KB), so low-end devices and slow connections can use it.
+  \item \textbf{Maintainability and scalability.} Providers and authorities can be added without changing the protocol; Part E shows near-linear throughput growth with concurrent readers.
+  \item \textbf{Responsible use of data and computing.} Only synthetic data was used, and LAJTS avoids over-provisioning by choosing the cheapest configuration that meets the stated availability and risk limits.
+  \item \textbf{National and global development.} Resilient, provider-independent storage supports digital record keeping for institutions in Bangladesh that cannot afford enterprise storage contracts.
+\end{itemize}
+
+\subsection{SDG Mapping}
+
+\begin{table}[htbp]
+\centering
+\caption{SDG Alignment of the Project}
+\label{tab:sdg}
+\small
+\begin{tabular}{@{}p{3.2cm}p{4.9cm}p{5.9cm}@{}}
+\toprule
+\textbf{SDG Goal} & \textbf{Project Relevance} & \textbf{Evidence / Contribution} \\
+\midrule
+SDG 9: Industry, Innovation and Infrastructure &
+Builds resilient digital storage infrastructure that tolerates provider and authority failures. &
+Reads survive $n-k$ provider and $m-t$ authority failures (Part D); LAJTS is a new joint threshold-selection method. \\
+SDG 12: Responsible Consumption and Production &
+Uses storage capacity efficiently instead of replicating whole files. &
+Storage overhead 1.17--1.5 against 3.0 for triple replication (Part F). \\
+SDG 13: Climate Action &
+Keeps the computational and storage footprint small and measures it. &
+0.044\,kWh and 27.3\,g CO$_2$ for the full evaluation; lightweight batching (Section~\ref{sec:carbon}). \\
+SDG 16: Peace, Justice and Strong Institutions &
+Protects privacy and makes records tamper-evident, supporting accountable institutions (target 16.10). &
+No single party can read or alter a file; altered records fail Merkle verification (Part C). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Long-Term Sustainability}
+
+\begin{itemize}
+  \item \textbf{Resource efficiency and operational cost.} The cheapest configuration meeting the limits is chosen per size class; batching amortises one 383-byte block header over up to 50 records.
+  \item \textbf{Ease of maintenance and upgrades.} Components communicate over plain HTTP with signed, self-describing records, so a provider, authority or credential scheme can be replaced independently.
+  \item \textbf{Scalability.} Throughput grows with readers and with the number of providers; Merkle proofs grow only logarithmically with batch size.
+  \item \textbf{Ethical deployment.} Keys never leave the user's device; deployment with real users would require the data-protection measures discussed in Chapter~6.
+  \item \textbf{Future benefits.} Distributed key generation (removing the trusted dealer) and re-encryption for revocation would make the system suitable for institutional archives and medical or legal records.
+\end{itemize}
+
+% ------------------------------------------------------------
+\section{Carbon Emissions in Computing Systems}
+\label{sec:carbon}
+% ------------------------------------------------------------
+
+The emissions of this project come from the energy used to run the evaluation on the test host.
+Energy was estimated from measured run time and sampled CPU utilisation $u$ with a linear power model between the host's idle power $P_{\mathrm{idle}}$ and full-load power $P_{\max}$:
+\begin{equation}
+P = P_{\mathrm{idle}} + u\,(P_{\max} - P_{\mathrm{idle}})
+\end{equation}
+\begin{equation}
+E\ (\mathrm{kWh}) = \frac{P\ (\mathrm{W}) \times T\ (\mathrm{h})}{1000}
+\end{equation}
+\begin{equation}
+\mathrm{CO}_2\ (\mathrm{kg}) = E\ (\mathrm{kWh}) \times 0.62\ \mathrm{kg\ CO}_2/\mathrm{kWh}
+\end{equation}
+where 0.62\,kg\,CO$_2$/kWh is the current emission factor of the Bangladesh Department of Environment.
+$P_{\mathrm{idle}} = 15$\,W and $P_{\max} = 65$\,W were assumed for the Intel Core i5-13400 host. %% CHECK: replace with measured wall power, or keep and say "assumed"
+
+\begin{table}[htbp]
+\centering
+\caption{Energy consumption and CO$_2$ emissions of the evaluation}
+\label{tab:carbon}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Experiment} & \textbf{Runtime (s)} & \textbf{CPU use} & \textbf{Avg.\ power (W)} & \textbf{Energy (kWh)} & \textbf{CO$_2$ (g)} \\
+\midrule
+Part A & 5403.6 & 19.8\,\% & 24.90 & 0.037375 & 23.17 \\
+Part B & 381.7  & 42.3\,\% & 36.16 & 0.003834 & 2.38 \\
+Part D & 127.3  & 6.7\,\%  & 18.33 & 0.000648 & 0.40 \\
+Part E & 74.7   & 7.3\,\%  & 18.67 & 0.000388 & 0.24 \\
+Part F & 44.6   & 7.1\,\%  & 18.56 & 0.000230 & 0.14 \\
+Part G & 287.0  & 5.2\,\%  & 17.62 & 0.001405 & 0.87 \\
+Part H & 23.8   & 10.1\,\% & 20.05 & 0.000132 & 0.08 \\
+\midrule
+\textbf{Total} & \textbf{6342.7} & & \textbf{24.98} & \textbf{0.044012} & \textbf{27.29} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the whole evaluation (Table~\ref{tab:carbon}, Figure~\ref{fig:carbon}):
+\[
+E = \frac{24.98\ \mathrm{W} \times 1.762\ \mathrm{h}}{1000} = 0.0440\ \mathrm{kWh},
+\qquad
+\mathrm{CO}_2 = 0.0440 \times 0.62 = 0.0273\ \mathrm{kg} = 27.3\ \mathrm{g}.
+\]
+Part A accounts for 85\,\% of the total because its oracle measures every feasible configuration; the selector itself only reads cached telemetry and costs microseconds per decision.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{i_carbon.png}
+\caption{CO$_2$ emissions of each experiment.}
+\label{fig:carbon}
+\end{figure}
+
+\subsection{Evaluation of Net-Zero Strategies}
+
+\begin{enumerate}
+  \item \textbf{Energy-efficient storage.} Erasure coding with overhead 1.17--1.5 replaces triple replication, reducing the disk capacity, and the data-centre energy it draws, by 50--61\,\% for the same durability target.
+  \item \textbf{Energy-efficient algorithms.} Systematic Reed--Solomon makes an intact read a plain join (about 1\,ms for 6.7\,MB); the reader fetches only $k{+}1$ shards and cancels the rest, reducing transmission; CIDs are computed locally instead of asking providers.
+  \item \textbf{Avoiding redundant work.} LAJTS decisions are computed once per size class from cached telemetry rather than probed per upload, and one block header covers up to 50 records.
+  \item \textbf{Energy-aware evaluation.} Quick-mode runs and a bounded oracle (\texttt{--oracle-max}) let the experiments be checked at a fraction of the full cost before final runs.
+\end{enumerate}
+
+\subsection{Implementation Considerations}
+
+\begin{enumerate}
+  \item \textbf{Cost implications of green technologies.} The savings above need no special hardware; they come from protocol design and run on commodity providers.
+  \item \textbf{Availability of sustainable infrastructure.} The emission factor of 0.62\,kg/kWh reflects Bangladesh's grid; choosing providers whose data centres run on renewable energy would reduce emissions further, and could be added to LAJTS as a constraint.
+  \item \textbf{Trade-offs between performance and energy efficiency.} Lower overhead means less redundancy: LAJTS's $(4,5)$ choice tolerates one failure where $(4,8)$ tolerates four (Part D). Hedged requests also spend some extra transfer to cut tail latency.
+  \item \textbf{Scalability of eco-friendly solutions.} Merkle batching and erasure coding both become more efficient per record or per byte as volume grows.
+\end{enumerate}
+
+% ------------------------------------------------------------
+\section{Discussion}
+% ------------------------------------------------------------
+
+The results support the central claim of the thesis, with one qualification about scope and one about small files.
+LAJTS adapts the storage threshold to file size and so avoids the large penalties of any fixed configuration (up to 95\,\% for S1 and 35\,\% for S2), and in steady state it is within 0.2\,\% of an oracle that measures every option.
+Its accuracy rests on the k-th-fastest predictor, which Part G shows is accurate to within 10\,\% for files of 1\,MB and above and ranks configurations almost perfectly, and which outperforms an average-based predictor both in prediction (Part G) and in the latency of the chosen configuration (Part A).
+
+The benefit of choosing the two thresholds jointly depends on the limits.
+With the default limits the authority side settles on the same fastest profile whatever the storage side does, and joint selection matches independent selection's latency while using less storage.
+When the storage-overhead limit binds, joint selection lets the highly available authority side cover part of the availability target, and the measured gain is 8.3--12.8\,\% for medium and large files; in some settings independent selection finds no feasible configuration at all.
+The contribution of LAJTS is therefore conditional, and an operator gains most from it under tight storage budgets.
+For small files the predictor underestimates reads by a fixed amount, so LAJTS's ranking is close to chance and the joint gain does not materialise; because the alternatives are close in latency this costs little, but a fixed per-read term in the model would remove it.
+
+The pipeline engineering matters as much as the selector: removing metadata round trips and reusing connections cut read latency by 60--75\,\% for small and medium files, while the added security checks cost under 10\,ms.
+Fault tolerance behaves exactly as the thresholds promise (Part D), and every attack in Part C failed.
+The main threats to validity are that all endpoints were emulated on one machine, so absolute latencies, the concurrency results and the energy estimate depend on that host; that failures were injected independently, while real providers can fail together; and that the power figures in Section~\ref{sec:carbon} are assumed rather than metered.
+
+% ------------------------------------------------------------
+\section{Summary}
+% ------------------------------------------------------------
+
+Eight experiments evaluated the system.
+LAJTS chose configurations within 0.2\,\% of an oracle in steady state and within about 10\,\% when the network changed under stale telemetry, recovering once telemetry was refreshed, while fixed configurations paid up to 95\,\%.
+Under a tight storage budget, joint selection read 8.3--12.8\,\% faster than independent selection for medium and large files; with default limits it matched independent selection's latency using less storage.
+Pipeline changes reduced read latency by 24--75\,\%, and the security fixes cost 1--10\,\%.
+All seven attacks failed, and reads survived exactly the number of provider and authority failures the thresholds promise.
+Throughput reached 7.4\,MB/s for single large reads and 29 reads/s with eight concurrent readers, cryptography and coding took under 2\,\% of read time, and anchoring added no read latency.
+The full evaluation used 0.044\,kWh, or 27.3\,g of CO$_2$.
+A predictor term for the fixed per-read cost, which would extend the joint-selection gain to small files, is left for future work.

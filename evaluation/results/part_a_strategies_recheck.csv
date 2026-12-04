@@ -1,0 +1,7 @@
+condition,size_class,bytes,strategy,label,config,meets_limits,A_joint,R_c,overhead,predicted_ms,runs,failed_reads,p50_ms,p95_ms,p99_ms,mean_ms,bytes_downloaded,rs_decodes,hedges,predictor_error_pct,regret_ms,regret_pct
+slow_authority,small,41100,S1,"Fixed small (2,3)+(2,3)","(2,3)+(2,3)",True,0.9993,0.00725,1.5,41.54,30,0,102.897,113.36,149.032,103.26,41132,0,0,59.6,4.64,4.7
+slow_authority,small,41100,S2,"Fixed cautious (4,8)+(4,7)","(4,8)+(4,7)",True,1.0,0.00019,2.0,48.37,30,0,139.171,160.529,163.367,139.29,41132,0,0,65.2,40.91,41.6
+slow_authority,small,41100,S3,Independent selection,"(2,3)+(2,3)",True,0.9993,0.00725,1.5,41.54,30,0,102.897,113.36,149.032,103.26,41132,0,0,59.6,4.64,4.7
+slow_authority,small,41100,S4,"LAJTS, average predictor","(3,4)+(2,3)",True,0.9987,0.00725,1.333,42.91,30,0,100.496,116.621,118.631,101.525,41133,0,0,57.3,2.23,2.3
+slow_authority,small,41100,S5,LAJTS as specified,"(2,3)+(2,3)",True,0.9993,0.00725,1.5,41.54,30,0,102.897,113.36,149.032,103.26,41132,0,0,59.6,4.64,4.7
+slow_authority,small,41100,S6,Oracle (best of 48 measured),"(5,8)+(2,3)",True,0.9999,0.00725,1.6,,10,0,98.261,111.934,116.587,99.725,41135,0,0,,,
