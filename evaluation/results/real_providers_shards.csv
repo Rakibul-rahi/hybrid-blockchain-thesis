@@ -1,0 +1,9 @@
+placement,file_bytes,upload,shard,endpoint,emulated,get_ms,ttfb_ms,cid_ok
+mixed,41100,0,0,filebase,False,308.44,307.86,True
+mixed,41100,0,1,em1,True,42.82,23.25,True
+mixed,41100,0,2,em2,True,55.99,35.9,True
+mixed,1000000,0,0,filebase,False,772.01,412.66,True
+mixed,1000000,0,1,em1,True,525.65,25.54,True
+mixed,1000000,0,2,em2,True,581.13,79.83,True
+required,41100,0,0,filebase,False,291.2,288.88,True
+required,1000000,0,0,filebase,False,410.9,310.58,True

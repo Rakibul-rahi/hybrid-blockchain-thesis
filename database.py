@@ -1,28 +1,39 @@
 # ============================================================
-# database.py — Live balance accounting
-#   - get_user_balance() reads from user_balances (no constant)
-#   - deduct/credit are atomic single-statement UPDATEs
-#   - transfer_balance() moves coins between two users in one
-#     transaction, so no amount is ever debited-but-uncredited
+# database.py — the node's SQLite store
+#
+# Three jobs:
+#
+#   1. Dashboard accounts (users, wallets).
+#   2. The DURABLE MEMPOOL. A file record is committed to disk here,
+#      with synchronous=FULL, BEFORE the node sends its receipt.
+#      Otherwise a crash right after the receipt would lose a record
+#      the user believes is stored.
+#   3. The LOCAL INDEX: fileID -> record, Merkle proof, block. It is a
+#      cache. The chain stays the source of truth and the index can be
+#      rebuilt from the chain and its batches.
+#
+# Only public data lives here: records, policies, receipts, proofs.
+# No key K and no plain file ever reaches this database.
 # ============================================================
 
-import sqlite3
 import hashlib
 import os
+import json
+import sqlite3
 import time
 
-DB_FILE = "thesis_blockchain.db"
-
-# ─────────────────────────────────────────────────────────────
-# Starting balance credited to a user the first time their
-# balance row is created. Keep this in sync with
-# Config.INITIAL_BALANCE in config.py.
-# ─────────────────────────────────────────────────────────────
-INITIAL_BALANCE = 1000.0
+DB_FILE = os.getenv("NODE_DB", "thesis_blockchain.db")
 
 
 def get_db():
-    conn = sqlite3.connect(DB_FILE)
+    conn = sqlite3.connect(DB_FILE, timeout=30)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def get_db_readonly(path: str = None):
+    """Used by a client running in full-node mode, next to the node."""
+    conn = sqlite3.connect(f"file:{path or DB_FILE}?mode=ro", uri=True, timeout=30)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -50,42 +61,6 @@ def init_db():
         )
     ''')
 
-    # transactions — includes file_hash column (was missing, causing
-    # INSERT failures that left transactions stuck in the mempool)
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS transactions (
-            id              INTEGER PRIMARY KEY AUTOINCREMENT,
-            sender_email    TEXT NOT NULL,
-            receiver_email  TEXT NOT NULL,
-            amount          REAL,
-            description     TEXT,
-            file_name       TEXT,
-            file_key        TEXT,
-            file_cid        TEXT,
-            file_hash       TEXT,
-            block_cid       TEXT,
-            block_index     INTEGER,
-            validator       TEXT,
-            tx_hash         TEXT,
-            signature       TEXT,
-            sig_verified    INTEGER DEFAULT 0,
-            timestamp       REAL
-        )
-    ''')
-
-    # Migrate existing databases: add any columns that may be missing
-    _migrate_column(cursor, "transactions", "file_hash",    "TEXT")
-    _migrate_column(cursor, "transactions", "tx_hash",      "TEXT")
-    _migrate_column(cursor, "transactions", "signature",    "TEXT")
-    _migrate_column(cursor, "transactions", "sig_verified", "INTEGER DEFAULT 0")
-
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS user_balances (
-            email   TEXT PRIMARY KEY,
-            balance REAL NOT NULL DEFAULT 1000
-        )
-    ''')
-
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS validator_rewards (
             id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -95,26 +70,33 @@ def init_db():
         )
     ''')
 
+    # Durable mempool + local index, one row per file record.
     cursor.execute('''
-        CREATE TABLE IF NOT EXISTS user_keys (
-            user_id    INTEGER PRIMARY KEY,
-            public_key TEXT NOT NULL
+        CREATE TABLE IF NOT EXISTS records (
+            seq          INTEGER PRIMARY KEY AUTOINCREMENT,
+            file_id      TEXT UNIQUE NOT NULL,
+            record_hash  TEXT UNIQUE NOT NULL,
+            owner_pk     TEXT NOT NULL,
+            record_json  TEXT NOT NULL,
+            policy_json  TEXT,
+            receipt_json TEXT NOT NULL,
+            admitted_at  REAL NOT NULL,
+            status       TEXT NOT NULL DEFAULT 'mempool',
+            block_index  INTEGER,
+            leaf_index   INTEGER,
+            merkle_proof TEXT
         )
     ''')
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_records_status ON records(status)")
 
     conn.commit()
     conn.close()
     print("[DB] Database initialized")
 
 
-def _migrate_column(cursor, table: str, column: str, coldef: str):
-    """Add a column to an existing table if it is absent (safe migration)."""
-    try:
-        cursor.execute(f"ALTER TABLE {table} ADD COLUMN {column} {coldef}")
-    except Exception:
-        pass  # Column already exists — this is expected on subsequent runs
-
-
+# ─────────────────────────────────────────────────────────────
+# Dashboard accounts
+# ─────────────────────────────────────────────────────────────
 def hash_password(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
 
@@ -140,8 +122,6 @@ def register_user(name: str, email: str, password: str) -> dict:
         )
         conn.commit()
         conn.close()
-        # Seed the opening balance at registration time
-        _ensure_balance_row(email, INITIAL_BALANCE)
         return {"success": True, "user_id": user_id, "wallet_address": wallet_address}
     except sqlite3.IntegrityError:
         return {"success": False, "error": "Email already registered"}
@@ -173,102 +153,15 @@ def login_user(email: str, password: str) -> dict:
     return {"success": False, "error": "Invalid email or password"}
 
 
-def get_user_by_email(email: str) -> dict:
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute(
-        "SELECT u.*, w.wallet_address FROM users u "
-        "JOIN wallets w ON u.id = w.user_id WHERE u.email = ?",
-        (email,)
-    )
-    user = cursor.fetchone()
-    conn.close()
-    return dict(user) if user else None
-
-
-def save_transaction(tx_data: dict):
-    """Persist a transaction record to the database."""
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute('''
-        INSERT INTO transactions
-        (sender_email, receiver_email, amount, description,
-         file_name, file_key, file_cid, file_hash, block_cid, block_index,
-         validator, tx_hash, signature, sig_verified, timestamp)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ''', (
-        tx_data.get("sender_email"),
-        tx_data.get("receiver_email"),
-        tx_data.get("amount"),
-        tx_data.get("description"),
-        tx_data.get("file_name"),
-        tx_data.get("file_key"),
-        tx_data.get("file_cid"),
-        tx_data.get("file_hash"),
-        tx_data.get("block_cid"),
-        tx_data.get("block_index"),
-        tx_data.get("validator"),
-        tx_data.get("tx_hash"),
-        tx_data.get("signature", ""),
-        1 if tx_data.get("sig_verified") else 0,
-        time.time()
-    ))
-    conn.commit()
-    conn.close()
-
-
-def update_transactions_block(tx_hashes: list, block_cid: str, block_index: int, validator: str):
-    if not tx_hashes:
-        return
-    conn = get_db()
-    cursor = conn.cursor()
-    placeholders = ",".join("?" for _ in tx_hashes)
-    cursor.execute(
-        f"""
-        UPDATE transactions
-        SET block_cid = ?, block_index = ?, validator = ?
-        WHERE tx_hash IN ({placeholders})
-        """,
-        [block_cid, block_index, validator] + tx_hashes,
-    )
-    conn.commit()
-    conn.close()
-
-
-def get_user_transactions(email: str) -> list:
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute(
-        "SELECT * FROM transactions WHERE sender_email = ? OR receiver_email = ? "
-        "ORDER BY timestamp DESC",
-        (email, email)
-    )
-    txs = [dict(row) for row in cursor.fetchall()]
-    conn.close()
-    return txs
-
-
-def get_all_users() -> list:
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute(
-        "SELECT u.name, u.email, w.wallet_address "
-        "FROM users u JOIN wallets w ON u.id = w.user_id"
-    )
-    users = [dict(row) for row in cursor.fetchall()]
-    conn.close()
-    return users
-
-
+# ─────────────────────────────────────────────────────────────
+# Validator rewards (Proof of Stake is existing infrastructure)
+# ─────────────────────────────────────────────────────────────
 def update_validator_reward(validator_name: str, reward: float = 10.0):
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute(
-        "SELECT id FROM validator_rewards WHERE validator_name = ?",
-        (validator_name,)
-    )
-    row = cursor.fetchone()
-    if row:
+    cursor.execute("SELECT id FROM validator_rewards WHERE validator_name = ?",
+                   (validator_name,))
+    if cursor.fetchone():
         cursor.execute(
             "UPDATE validator_rewards SET total_reward = total_reward + ?, "
             "blocks_mined = blocks_mined + 1 WHERE validator_name = ?",
@@ -284,195 +177,129 @@ def update_validator_reward(validator_name: str, reward: float = 10.0):
     conn.close()
 
 
-def get_validator_rewards() -> list:
+def get_validator_rewards() -> dict:
     conn = get_db()
-    cursor = conn.cursor()
     try:
-        cursor.execute(
-            "SELECT * FROM validator_rewards ORDER BY total_reward DESC"
-        )
-        rewards = [dict(row) for row in cursor.fetchall()]
+        rows = conn.execute("SELECT * FROM validator_rewards").fetchall()
+        return {row["validator_name"]: dict(row) for row in rows}
     except Exception:
-        rewards = []
-    conn.close()
-    return rewards
-
-
-def save_user_keypair(user_id: int, public_key: str):
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute(
-        "INSERT OR REPLACE INTO user_keys (user_id, public_key) VALUES (?, ?)",
-        (user_id, public_key)
-    )
-    conn.commit()
-    conn.close()
-
-
-def get_user_public_key(user_id: int) -> str:
-    conn = get_db()
-    cursor = conn.cursor()
-    try:
-        cursor.execute(
-            "SELECT public_key FROM user_keys WHERE user_id = ?", (user_id,)
-        )
-        row = cursor.fetchone()
+        return {}
+    finally:
         conn.close()
-        return row["public_key"] if row else None
-    except Exception:
-        conn.close()
-        return None
-
-
-def get_all_audit_logs(limit: int = 100) -> list:
-    """Admin view — all users"""
-    from security.audit_log import get_audit_log
-    return get_audit_log(limit=limit)
 
 
 # ─────────────────────────────────────────────────────────────
-# Balance Management (live accounting)
-#
-# Every mutation is a single UPDATE statement so the read and the
-# write cannot be interleaved by a concurrent request. Guarding
-# with "WHERE balance >= ?" is what prevents a double-spend: two
-# simultaneous transfers cannot both pass the check, because the
-# second one matches zero rows once the first has committed.
+# Durable mempool
 # ─────────────────────────────────────────────────────────────
-
-def _ensure_balance_row(email: str, default: float = INITIAL_BALANCE):
-    """Insert a balance row for the user if one does not yet exist."""
-    if not email:
-        return
-    try:
-        conn = get_db()
-        cursor = conn.cursor()
-        cursor.execute(
-            "INSERT OR IGNORE INTO user_balances (email, balance) VALUES (?, ?)",
-            (email, default)
-        )
-        conn.commit()
-        conn.close()
-    except Exception:
-        pass
-
-
-def get_user_balance(email: str) -> float:
-    """Return the user's current balance, reading live from the DB."""
-    _ensure_balance_row(email, INITIAL_BALANCE)
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute("SELECT balance FROM user_balances WHERE email = ?", (email,))
-    row = cursor.fetchone()
-    conn.close()
-    return float(row["balance"]) if row else 0.0
-
-
-def set_user_balance(email: str, balance: float):
-    """Overwrite the stored balance for a user (admin / seeding use)."""
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute(
-        "INSERT OR REPLACE INTO user_balances (email, balance) VALUES (?, ?)",
-        (email, balance)
-    )
-    conn.commit()
-    conn.close()
-
-
-def deduct_balance(sender_email: str, amount: float) -> bool:
+def admit_record(record: dict, record_hash: str, policy, receipt: dict) -> bool:
     """
-    Deduct `amount` from the sender.
-    Returns False (and writes nothing) if funds are insufficient.
+    Write a checked record to disk. Returns only after the row is
+    durable (synchronous=FULL), which is what lets the node hand out a
+    receipt. Returns False if the fileID or record is already known.
     """
-    if amount is None or amount <= 0:
-        return False
-    _ensure_balance_row(sender_email, INITIAL_BALANCE)
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute(
-        "UPDATE user_balances SET balance = balance - ? "
-        "WHERE email = ? AND balance >= ?",
-        (amount, sender_email, amount)
-    )
-    ok = cursor.rowcount > 0
-    conn.commit()
-    conn.close()
-    return ok
-
-
-def credit_balance(receiver_email: str, amount: float):
-    """Credit `amount` to the receiver."""
-    if not receiver_email or amount is None or amount <= 0:
-        return
-    _ensure_balance_row(receiver_email, INITIAL_BALANCE)
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute(
-        "UPDATE user_balances SET balance = balance + ? WHERE email = ?",
-        (amount, receiver_email)
-    )
-    conn.commit()
-    conn.close()
-
-
-def transfer_balance(sender_email: str, receiver_email: str, amount: float) -> bool:
-    """
-    Move `amount` from sender to receiver inside one DB transaction.
-
-    Use this instead of a deduct-now / credit-later pair: it keeps
-    the two sides of the transfer atomic, so coins are never debited
-    from a sender while a transaction waits in the mempool for the
-    block threshold to be reached. Returns False on insufficient
-    funds, leaving both balances untouched.
-    """
-    if amount is None or amount <= 0:
-        return False
-    if not sender_email or not receiver_email:
-        return False
-
-    _ensure_balance_row(sender_email, INITIAL_BALANCE)
-    _ensure_balance_row(receiver_email, INITIAL_BALANCE)
-
     conn = get_db()
     try:
-        cursor = conn.cursor()
-        cursor.execute("BEGIN IMMEDIATE")
-        cursor.execute(
-            "UPDATE user_balances SET balance = balance - ? "
-            "WHERE email = ? AND balance >= ?",
-            (amount, sender_email, amount)
-        )
-        if cursor.rowcount == 0:
-            conn.rollback()
-            return False
-        cursor.execute(
-            "UPDATE user_balances SET balance = balance + ? WHERE email = ?",
-            (amount, receiver_email)
+        conn.execute("PRAGMA synchronous = FULL")
+        conn.execute(
+            "INSERT INTO records (file_id, record_hash, owner_pk, record_json, policy_json, "
+            "receipt_json, admitted_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'mempool')",
+            (record["file_id"], record_hash, record["owner_pk"], json.dumps(record),
+             json.dumps(policy) if policy is not None else None,
+             json.dumps(receipt), time.time())
         )
         conn.commit()
         return True
-    except Exception:
-        conn.rollback()
+    except sqlite3.IntegrityError:
         return False
     finally:
         conn.close()
 
 
-def reset_all_balances(amount: float = INITIAL_BALANCE):
-    """
-    Reset every registered user to the opening balance.
-    Handy for a clean demo run before your defense.
-    """
+def _row_to_entry(row) -> dict:
+    return {
+        "file_id": row["file_id"],
+        "record_hash": row["record_hash"],
+        "owner_pk": row["owner_pk"],
+        "record": json.loads(row["record_json"]),
+        "policy": json.loads(row["policy_json"]) if row["policy_json"] else None,
+        "receipt": json.loads(row["receipt_json"]),
+        "admitted_at": row["admitted_at"],
+        "status": row["status"],
+        "block_index": row["block_index"],
+        "leaf_index": row["leaf_index"],
+        "merkle_proof": json.loads(row["merkle_proof"]) if row["merkle_proof"] else None,
+    }
+
+
+def pending_records() -> list:
+    """Checked records waiting for a batch, oldest first."""
     conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute("DELETE FROM user_balances")
-    cursor.execute("SELECT email FROM users")
-    emails = [row["email"] for row in cursor.fetchall()]
-    cursor.executemany(
-        "INSERT INTO user_balances (email, balance) VALUES (?, ?)",
-        [(e, amount) for e in emails]
+    rows = conn.execute(
+        "SELECT * FROM records WHERE status = 'mempool' ORDER BY seq ASC").fetchall()
+    conn.close()
+    return [_row_to_entry(r) for r in rows]
+
+
+def mark_anchored(entries: list, block_index: int):
+    """entries: [(file_id, leaf_index, merkle_proof)]. Index each record with its proof."""
+    conn = get_db()
+    conn.execute("PRAGMA synchronous = FULL")
+    conn.executemany(
+        "UPDATE records SET status = 'anchored', block_index = ?, leaf_index = ?, "
+        "merkle_proof = ? WHERE file_id = ?",
+        [(block_index, leaf, json.dumps(proof), fid) for fid, leaf, proof in entries]
     )
     conn.commit()
     conn.close()
-    print(f"[DB] Reset {len(emails)} balances to {amount}")
+
+
+def restore_record(record: dict, record_hash: str, block_index: int, leaf_index: int,
+                   proof: list, admitted_at: float):
+    """Re-insert an anchored record while rebuilding the index from the chain."""
+    conn = get_db()
+    conn.execute(
+        "INSERT OR IGNORE INTO records (file_id, record_hash, owner_pk, record_json, "
+        "receipt_json, admitted_at, status, block_index, leaf_index, merkle_proof) "
+        "VALUES (?, ?, ?, ?, '{}', ?, 'anchored', ?, ?, ?)",
+        (record["file_id"], record_hash, record["owner_pk"], json.dumps(record),
+         admitted_at, block_index, leaf_index, json.dumps(proof))
+    )
+    conn.commit()
+    conn.close()
+
+
+def get_record_entry(file_id: str, conn=None):
+    own = conn is None
+    conn = conn or get_db()
+    row = conn.execute("SELECT * FROM records WHERE file_id = ?", (file_id,)).fetchone()
+    if own:
+        conn.close()
+    return _row_to_entry(row) if row else None
+
+
+def get_record_by_hash(record_hash: str):
+    conn = get_db()
+    row = conn.execute("SELECT * FROM records WHERE record_hash = ?", (record_hash,)).fetchone()
+    conn.close()
+    return _row_to_entry(row) if row else None
+
+
+def list_records(limit: int = 50, block_index: int = None) -> list:
+    conn = get_db()
+    if block_index is None:
+        rows = conn.execute(
+            "SELECT * FROM records ORDER BY seq DESC LIMIT ?", (limit,)).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT * FROM records WHERE block_index = ? ORDER BY leaf_index ASC",
+            (block_index,)).fetchall()
+    conn.close()
+    return [_row_to_entry(r) for r in rows]
+
+
+def record_counts() -> dict:
+    conn = get_db()
+    rows = conn.execute("SELECT status, COUNT(*) c FROM records GROUP BY status").fetchall()
+    conn.close()
+    counts = {r["status"]: r["c"] for r in rows}
+    return {"mempool": counts.get("mempool", 0), "anchored": counts.get("anchored", 0)}

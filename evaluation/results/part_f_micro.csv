@@ -1,0 +1,58 @@
+part,component,operation,bytes,config,median_ms,MBps
+micro,AES,AES-GCM encrypt,41100,,0.008,5137.5
+micro,AES,AES-GCM decrypt,41100,,0.008,5137.5
+micro,Reed-Solomon / CID,RS encode,41100,"(2,3)",0.063,652.4
+micro,Reed-Solomon / CID,"RS decode, systematic",41100,"(2,3)",0.002,20550.0
+micro,Reed-Solomon / CID,"RS decode, 1 data shard lost",41100,"(2,3)",0.069,595.7
+micro,Reed-Solomon / CID,CID of all n shards,41100,"(2,3)",0.051,805.9
+micro,Reed-Solomon / CID,RS encode,41100,"(3,5)",0.118,348.3
+micro,Reed-Solomon / CID,"RS decode, systematic",41100,"(3,5)",0.003,13700.0
+micro,Reed-Solomon / CID,"RS decode, 1 data shard lost",41100,"(3,5)",0.069,595.7
+micro,Reed-Solomon / CID,CID of all n shards,41100,"(3,5)",0.065,632.3
+micro,Reed-Solomon / CID,RS encode,41100,"(4,8)",0.232,177.2
+micro,Reed-Solomon / CID,"RS decode, systematic",41100,"(4,8)",0.002,20550.0
+micro,Reed-Solomon / CID,"RS decode, 1 data shard lost",41100,"(4,8)",0.07,587.1
+micro,Reed-Solomon / CID,CID of all n shards,41100,"(4,8)",0.09,456.7
+micro,AES,AES-GCM encrypt,1000000,,0.366,2732.2
+micro,AES,AES-GCM decrypt,1000000,,0.358,2793.3
+micro,Reed-Solomon / CID,RS encode,1000000,"(2,3)",2.139,467.5
+micro,Reed-Solomon / CID,"RS decode, systematic",1000000,"(2,3)",0.222,4504.5
+micro,Reed-Solomon / CID,"RS decode, 1 data shard lost",1000000,"(2,3)",2.005,498.8
+micro,Reed-Solomon / CID,CID of all n shards,1000000,"(2,3)",0.916,1091.7
+micro,Reed-Solomon / CID,RS encode,1000000,"(3,5)",3.219,310.7
+micro,Reed-Solomon / CID,"RS decode, systematic",1000000,"(3,5)",0.466,2145.9
+micro,Reed-Solomon / CID,"RS decode, 1 data shard lost",1000000,"(3,5)",2.212,452.1
+micro,Reed-Solomon / CID,CID of all n shards,1000000,"(3,5)",1.016,984.3
+micro,Reed-Solomon / CID,RS encode,1000000,"(4,8)",5.745,174.1
+micro,Reed-Solomon / CID,"RS decode, systematic",1000000,"(4,8)",0.091,10989.0
+micro,Reed-Solomon / CID,"RS decode, 1 data shard lost",1000000,"(4,8)",1.588,629.7
+micro,Reed-Solomon / CID,CID of all n shards,1000000,"(4,8)",1.114,897.7
+micro,AES,AES-GCM encrypt,6700000,,2.355,2845.0
+micro,AES,AES-GCM decrypt,6700000,,2.35,2851.1
+micro,Reed-Solomon / CID,RS encode,6700000,"(2,3)",14.091,475.5
+micro,Reed-Solomon / CID,"RS decode, systematic",6700000,"(2,3)",1.062,6308.9
+micro,Reed-Solomon / CID,"RS decode, 1 data shard lost",6700000,"(2,3)",13.847,483.9
+micro,Reed-Solomon / CID,CID of all n shards,6700000,"(2,3)",7.16,935.8
+micro,Reed-Solomon / CID,RS encode,6700000,"(3,5)",25.912,258.6
+micro,Reed-Solomon / CID,"RS decode, systematic",6700000,"(3,5)",2.312,2897.9
+micro,Reed-Solomon / CID,"RS decode, 1 data shard lost",6700000,"(3,5)",13.979,479.3
+micro,Reed-Solomon / CID,CID of all n shards,6700000,"(3,5)",8.334,803.9
+micro,Reed-Solomon / CID,RS encode,6700000,"(4,8)",48.438,138.3
+micro,Reed-Solomon / CID,"RS decode, systematic",6700000,"(4,8)",1.091,6141.2
+micro,Reed-Solomon / CID,"RS decode, 1 data shard lost",6700000,"(4,8)",12.94,517.8
+micro,Reed-Solomon / CID,CID of all n shards,6700000,"(4,8)",10.843,617.9
+micro,TDH2 threshold,TDH2 encrypt (lock K),32,"(2,3)",1.696,
+micro,TDH2 threshold,TDH2 ciphertext / label check,32,"(2,3)",2.782,
+micro,TDH2 threshold,partial decryption + DLEQ proof (one authority),32,"(2,3)",5.194,
+micro,TDH2 threshold,DLEQ share check (one share),32,"(2,3)",3.535,
+micro,TDH2 threshold,combine 2 shares,32,"(2,3)",3.909,
+micro,TDH2 threshold,TDH2 encrypt (lock K),32,"(3,5)",1.685,
+micro,TDH2 threshold,TDH2 ciphertext / label check,32,"(3,5)",2.799,
+micro,TDH2 threshold,partial decryption + DLEQ proof (one authority),32,"(3,5)",5.315,
+micro,TDH2 threshold,DLEQ share check (one share),32,"(3,5)",3.531,
+micro,TDH2 threshold,combine 3 shares,32,"(3,5)",4.211,
+micro,TDH2 threshold,TDH2 encrypt (lock K),32,"(4,7)",1.727,
+micro,TDH2 threshold,TDH2 ciphertext / label check,32,"(4,7)",2.801,
+micro,TDH2 threshold,partial decryption + DLEQ proof (one authority),32,"(4,7)",5.307,
+micro,TDH2 threshold,DLEQ share check (one share),32,"(4,7)",3.492,
+micro,TDH2 threshold,combine 4 shares,32,"(4,7)",5.183,

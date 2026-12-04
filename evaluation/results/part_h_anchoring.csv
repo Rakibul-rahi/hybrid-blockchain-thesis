@@ -1,0 +1,5 @@
+part,burst_records,uploaders,upload_errors,burst_upload_s,blocks,records_per_block,anchor_delay_p50_s,anchor_delay_max_s,batch_max_records,batch_max_wait_s,height_before
+anchoring,1,8,0,0.2,1,1,2.39,2.39,50,2.0,112
+anchoring,10,8,0,0.32,1,10,2.11,2.11,50,2.0,113
+anchoring,50,8,0,1.0,1,50,0.6,1.04,50,2.0,114
+anchoring,120,8,0,2.42,3,50 50 20,0.97,2.4,50,2.0,115

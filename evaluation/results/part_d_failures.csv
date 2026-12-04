@@ -1,0 +1,32 @@
+config,source,k,n,t,m,sweep,storage_down,authorities_down,down_ids,theory_ok,A_s_model,A_a_model,runs,succeeded,success_rate,p50_ms,p95_ms,mean_ms,hedges,rs_decodes,error,matches_theory
+"(2,3)+(2,3)",fixed,2,3,2,3,storage,0,0,,True,0.999252,0.99988,20,20,1.0,184.528,192.96,185.081,0,0,,True
+"(2,3)+(2,3)",fixed,2,3,2,3,storage,1,0,em1,True,0.999252,0.99988,20,20,1.0,213.431,224.144,215.861,0,20,,True
+"(2,3)+(2,3)",fixed,2,3,2,3,storage,2,0,em1 em2,False,0.999252,0.99988,20,0,0.0,,,,0,0,only 1 of the 2 shards needed could be fetched (em2: em2: GET HTTP 503; em1: em1: GET HTTP 503),True
+"(2,3)+(2,3)",fixed,2,3,2,3,authority,0,1,a1,True,0.999252,0.99988,20,20,1.0,184.776,191.824,187.143,0,1,,True
+"(2,3)+(2,3)",fixed,2,3,2,3,authority,0,2,a1 a2,False,0.999252,0.99988,20,0,0.0,,,,0,0,only 1 of the 2 authority replies needed were valid (a1: Expecting value: line 1 column 1 (char 0); a2: Expecting value:,True
+"(2,3)+(2,3)",fixed,2,3,2,3,combined,1,1,em1 a1,True,0.999252,0.99988,20,20,1.0,212.552,223.175,216.063,0,20,,True
+"(3,5)+(3,5)",fixed,3,5,3,5,storage,0,0,,True,0.999961,0.999997,20,20,1.0,151.742,160.305,152.465,1,7,,True
+"(3,5)+(3,5)",fixed,3,5,3,5,storage,1,0,em1,True,0.999961,0.999997,20,20,1.0,159.056,166.775,163.158,0,20,,True
+"(3,5)+(3,5)",fixed,3,5,3,5,storage,2,0,em1 em2,True,0.999961,0.999997,20,20,1.0,208.419,220.645,214.385,0,20,,True
+"(3,5)+(3,5)",fixed,3,5,3,5,storage,3,0,em1 em2 em3,False,0.999961,0.999997,20,0,0.0,,,,0,0,only 2 of the 3 shards needed could be fetched (em1: em1: GET HTTP 503; em2: em2: GET HTTP 503; em3: em3: GET HTTP 503),True
+"(3,5)+(3,5)",fixed,3,5,3,5,authority,0,1,a1,True,0.999961,0.999997,20,20,1.0,159.12,164.89,160.896,1,20,,True
+"(3,5)+(3,5)",fixed,3,5,3,5,authority,0,2,a1 a2,True,0.999961,0.999997,20,20,1.0,157.38,162.1,158.036,0,20,,True
+"(3,5)+(3,5)",fixed,3,5,3,5,authority,0,3,a1 a2 a3,False,0.999961,0.999997,20,0,0.0,,,,0,0,only 2 of the 3 authority replies needed were valid (a1: Expecting value: line 1 column 1 (char 0); a2: Expecting value:,True
+"(3,5)+(3,5)",fixed,3,5,3,5,combined,2,2,em1 em2 a1 a2,True,0.999961,0.999997,20,20,1.0,213.829,224.778,218.318,0,20,,True
+"(4,8)+(4,7)",fixed,4,8,4,7,storage,0,0,,True,1.0,1.0,20,20,1.0,134.427,141.879,135.31,0,0,,True
+"(4,8)+(4,7)",fixed,4,8,4,7,storage,1,0,em1,True,1.0,1.0,20,20,1.0,175.262,187.417,175.746,14,20,,True
+"(4,8)+(4,7)",fixed,4,8,4,7,storage,2,0,em1 em2,True,1.0,1.0,20,20,1.0,174.599,186.035,178.562,11,20,,True
+"(4,8)+(4,7)",fixed,4,8,4,7,storage,3,0,em1 em2 em3,True,1.0,1.0,20,20,1.0,205.574,224.821,212.245,0,20,,True
+"(4,8)+(4,7)",fixed,4,8,4,7,storage,4,0,em1 em2 em3 em4,True,1.0,1.0,20,20,1.0,239.548,259.722,247.901,0,20,,True
+"(4,8)+(4,7)",fixed,4,8,4,7,storage,5,0,em1 em2 em3 em4 em5,False,1.0,1.0,20,0,0.0,,,,0,0,only 3 of the 4 shards needed could be fetched (em2: em2: GET HTTP 503; em1: em1: GET HTTP 503; em4: em4: GET HTTP 503; ,True
+"(4,8)+(4,7)",fixed,4,8,4,7,authority,0,1,a1,True,1.0,1.0,20,20,1.0,133.784,141.382,137.247,1,0,,True
+"(4,8)+(4,7)",fixed,4,8,4,7,authority,0,2,a1 a2,True,1.0,1.0,20,20,1.0,131.815,138.273,132.256,0,0,,True
+"(4,8)+(4,7)",fixed,4,8,4,7,authority,0,3,a1 a2 a3,True,1.0,1.0,20,20,1.0,133.412,138.034,133.25,0,0,,True
+"(4,8)+(4,7)",fixed,4,8,4,7,authority,0,4,a1 a2 a3 a4,False,1.0,1.0,20,0,0.0,,,,0,0,only 3 of the 4 authority replies needed were valid (a1: Expecting value: line 1 column 1 (char 0); a2: Expecting value:,True
+"(4,8)+(4,7)",fixed,4,8,4,7,combined,4,3,em1 em2 em3 em4 a1 a2 a3,True,1.0,1.0,20,20,1.0,239.675,255.543,241.903,0,20,,True
+"(4,5)+(2,3)",LAJTS,4,5,2,3,storage,0,0,,True,0.99756,0.99988,20,20,1.0,169.413,180.625,170.94,0,20,,True
+"(4,5)+(2,3)",LAJTS,4,5,2,3,storage,1,0,em1,True,0.99756,0.99988,20,20,1.0,170.635,179.854,173.269,0,20,,True
+"(4,5)+(2,3)",LAJTS,4,5,2,3,storage,2,0,em1 em2,False,0.99756,0.99988,20,0,0.0,,,,0,0,only 3 of the 4 shards needed could be fetched (em2: em2: GET HTTP 503; em1: em1: GET HTTP 503),True
+"(4,5)+(2,3)",LAJTS,4,5,2,3,authority,0,1,a1,True,0.99756,0.99988,20,20,1.0,136.401,144.727,137.493,0,0,,True
+"(4,5)+(2,3)",LAJTS,4,5,2,3,authority,0,2,a1 a2,False,0.99756,0.99988,20,0,0.0,,,,0,0,only 1 of the 2 authority replies needed were valid (a1: Expecting value: line 1 column 1 (char 0); a2: Expecting value:,True
+"(4,5)+(2,3)",LAJTS,4,5,2,3,combined,1,1,em1 a1,True,0.99756,0.99988,20,20,1.0,169.766,179.743,173.096,0,20,,True

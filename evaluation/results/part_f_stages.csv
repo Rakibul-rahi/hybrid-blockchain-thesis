@@ -1,0 +1,4 @@
+part,bytes,config,stored_bytes,cipher_bytes,record_bytes,storage_overhead,reads,up_encrypt_ms,up_decision_ms,up_split_lock_ms,up_upload_ms,up_record_ms,up_admit_ms,up_total_ms,rd_t_record_ms,rd_t_shards_ms,rd_t_auth_ms,rd_t_branches_ms,rd_t_decode_ms,rd_t_aes_ms,rd_total_ms
+end_to_end,41100,"(2,3)+(2,3)",61695,41130,842,1.501,20,0.049,0.002,2.213,49.302,0.23,13.797,66.199,4.787,32.077,49.153,51.559,0.011,0.037,55.671
+end_to_end,1000000,"(6,7)+(2,3)",1166704,1000030,1112,1.167,20,0.599,0.003,4.513,223.819,0.182,23.958,250.622,5.066,184.786,51.694,189.126,2.758,1.638,196.392
+end_to_end,6700000,"(6,7)+(2,3)",7816704,6700030,1112,1.167,20,3.773,0.004,24.539,1095.856,0.174,13.803,1144.14,2.261,888.563,51.085,894.188,4.695,3.659,900.714

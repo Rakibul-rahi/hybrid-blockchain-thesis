@@ -1,0 +1,601 @@
+{
+ "meta": {
+  "emulated_network": true,
+  "repeats": 10,
+  "runs": 20,
+  "sizes": [
+   41100,
+   1000000,
+   6700000
+  ],
+  "tdh2_group": "NIST P-256, pure Python",
+  "seconds": 44.3
+ },
+ "rows": [
+  {
+   "part": "micro",
+   "component": "AES",
+   "operation": "AES-GCM encrypt",
+   "bytes": 41100,
+   "config": "",
+   "median_ms": 0.008,
+   "MBps": 5137.5
+  },
+  {
+   "part": "micro",
+   "component": "AES",
+   "operation": "AES-GCM decrypt",
+   "bytes": 41100,
+   "config": "",
+   "median_ms": 0.008,
+   "MBps": 5137.5
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS encode",
+   "bytes": 41100,
+   "config": "(2,3)",
+   "median_ms": 0.063,
+   "MBps": 652.4
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, systematic",
+   "bytes": 41100,
+   "config": "(2,3)",
+   "median_ms": 0.002,
+   "MBps": 20550.0
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, 1 data shard lost",
+   "bytes": 41100,
+   "config": "(2,3)",
+   "median_ms": 0.069,
+   "MBps": 595.7
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "CID of all n shards",
+   "bytes": 41100,
+   "config": "(2,3)",
+   "median_ms": 0.051,
+   "MBps": 805.9
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS encode",
+   "bytes": 41100,
+   "config": "(3,5)",
+   "median_ms": 0.118,
+   "MBps": 348.3
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, systematic",
+   "bytes": 41100,
+   "config": "(3,5)",
+   "median_ms": 0.003,
+   "MBps": 13700.0
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, 1 data shard lost",
+   "bytes": 41100,
+   "config": "(3,5)",
+   "median_ms": 0.069,
+   "MBps": 595.7
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "CID of all n shards",
+   "bytes": 41100,
+   "config": "(3,5)",
+   "median_ms": 0.065,
+   "MBps": 632.3
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS encode",
+   "bytes": 41100,
+   "config": "(4,8)",
+   "median_ms": 0.232,
+   "MBps": 177.2
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, systematic",
+   "bytes": 41100,
+   "config": "(4,8)",
+   "median_ms": 0.002,
+   "MBps": 20550.0
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, 1 data shard lost",
+   "bytes": 41100,
+   "config": "(4,8)",
+   "median_ms": 0.07,
+   "MBps": 587.1
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "CID of all n shards",
+   "bytes": 41100,
+   "config": "(4,8)",
+   "median_ms": 0.09,
+   "MBps": 456.7
+  },
+  {
+   "part": "micro",
+   "component": "AES",
+   "operation": "AES-GCM encrypt",
+   "bytes": 1000000,
+   "config": "",
+   "median_ms": 0.366,
+   "MBps": 2732.2
+  },
+  {
+   "part": "micro",
+   "component": "AES",
+   "operation": "AES-GCM decrypt",
+   "bytes": 1000000,
+   "config": "",
+   "median_ms": 0.358,
+   "MBps": 2793.3
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS encode",
+   "bytes": 1000000,
+   "config": "(2,3)",
+   "median_ms": 2.139,
+   "MBps": 467.5
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, systematic",
+   "bytes": 1000000,
+   "config": "(2,3)",
+   "median_ms": 0.222,
+   "MBps": 4504.5
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, 1 data shard lost",
+   "bytes": 1000000,
+   "config": "(2,3)",
+   "median_ms": 2.005,
+   "MBps": 498.8
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "CID of all n shards",
+   "bytes": 1000000,
+   "config": "(2,3)",
+   "median_ms": 0.916,
+   "MBps": 1091.7
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS encode",
+   "bytes": 1000000,
+   "config": "(3,5)",
+   "median_ms": 3.219,
+   "MBps": 310.7
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, systematic",
+   "bytes": 1000000,
+   "config": "(3,5)",
+   "median_ms": 0.466,
+   "MBps": 2145.9
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, 1 data shard lost",
+   "bytes": 1000000,
+   "config": "(3,5)",
+   "median_ms": 2.212,
+   "MBps": 452.1
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "CID of all n shards",
+   "bytes": 1000000,
+   "config": "(3,5)",
+   "median_ms": 1.016,
+   "MBps": 984.3
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS encode",
+   "bytes": 1000000,
+   "config": "(4,8)",
+   "median_ms": 5.745,
+   "MBps": 174.1
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, systematic",
+   "bytes": 1000000,
+   "config": "(4,8)",
+   "median_ms": 0.091,
+   "MBps": 10989.0
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, 1 data shard lost",
+   "bytes": 1000000,
+   "config": "(4,8)",
+   "median_ms": 1.588,
+   "MBps": 629.7
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "CID of all n shards",
+   "bytes": 1000000,
+   "config": "(4,8)",
+   "median_ms": 1.114,
+   "MBps": 897.7
+  },
+  {
+   "part": "micro",
+   "component": "AES",
+   "operation": "AES-GCM encrypt",
+   "bytes": 6700000,
+   "config": "",
+   "median_ms": 2.355,
+   "MBps": 2845.0
+  },
+  {
+   "part": "micro",
+   "component": "AES",
+   "operation": "AES-GCM decrypt",
+   "bytes": 6700000,
+   "config": "",
+   "median_ms": 2.35,
+   "MBps": 2851.1
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS encode",
+   "bytes": 6700000,
+   "config": "(2,3)",
+   "median_ms": 14.091,
+   "MBps": 475.5
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, systematic",
+   "bytes": 6700000,
+   "config": "(2,3)",
+   "median_ms": 1.062,
+   "MBps": 6308.9
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, 1 data shard lost",
+   "bytes": 6700000,
+   "config": "(2,3)",
+   "median_ms": 13.847,
+   "MBps": 483.9
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "CID of all n shards",
+   "bytes": 6700000,
+   "config": "(2,3)",
+   "median_ms": 7.16,
+   "MBps": 935.8
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS encode",
+   "bytes": 6700000,
+   "config": "(3,5)",
+   "median_ms": 25.912,
+   "MBps": 258.6
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, systematic",
+   "bytes": 6700000,
+   "config": "(3,5)",
+   "median_ms": 2.312,
+   "MBps": 2897.9
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, 1 data shard lost",
+   "bytes": 6700000,
+   "config": "(3,5)",
+   "median_ms": 13.979,
+   "MBps": 479.3
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "CID of all n shards",
+   "bytes": 6700000,
+   "config": "(3,5)",
+   "median_ms": 8.334,
+   "MBps": 803.9
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS encode",
+   "bytes": 6700000,
+   "config": "(4,8)",
+   "median_ms": 48.438,
+   "MBps": 138.3
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, systematic",
+   "bytes": 6700000,
+   "config": "(4,8)",
+   "median_ms": 1.091,
+   "MBps": 6141.2
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "RS decode, 1 data shard lost",
+   "bytes": 6700000,
+   "config": "(4,8)",
+   "median_ms": 12.94,
+   "MBps": 517.8
+  },
+  {
+   "part": "micro",
+   "component": "Reed-Solomon / CID",
+   "operation": "CID of all n shards",
+   "bytes": 6700000,
+   "config": "(4,8)",
+   "median_ms": 10.843,
+   "MBps": 617.9
+  },
+  {
+   "part": "micro",
+   "component": "TDH2 threshold",
+   "operation": "TDH2 encrypt (lock K)",
+   "bytes": 32,
+   "config": "(2,3)",
+   "median_ms": 1.696,
+   "MBps": ""
+  },
+  {
+   "part": "micro",
+   "component": "TDH2 threshold",
+   "operation": "TDH2 ciphertext / label check",
+   "bytes": 32,
+   "config": "(2,3)",
+   "median_ms": 2.782,
+   "MBps": ""
+  },
+  {
+   "part": "micro",
+   "component": "TDH2 threshold",
+   "operation": "partial decryption + DLEQ proof (one authority)",
+   "bytes": 32,
+   "config": "(2,3)",
+   "median_ms": 5.194,
+   "MBps": ""
+  },
+  {
+   "part": "micro",
+   "component": "TDH2 threshold",
+   "operation": "DLEQ share check (one share)",
+   "bytes": 32,
+   "config": "(2,3)",
+   "median_ms": 3.535,
+   "MBps": ""
+  },
+  {
+   "part": "micro",
+   "component": "TDH2 threshold",
+   "operation": "combine 2 shares",
+   "bytes": 32,
+   "config": "(2,3)",
+   "median_ms": 3.909,
+   "MBps": ""
+  },
+  {
+   "part": "micro",
+   "component": "TDH2 threshold",
+   "operation": "TDH2 encrypt (lock K)",
+   "bytes": 32,
+   "config": "(3,5)",
+   "median_ms": 1.685,
+   "MBps": ""
+  },
+  {
+   "part": "micro",
+   "component": "TDH2 threshold",
+   "operation": "TDH2 ciphertext / label check",
+   "bytes": 32,
+   "config": "(3,5)",
+   "median_ms": 2.799,
+   "MBps": ""
+  },
+  {
+   "part": "micro",
+   "component": "TDH2 threshold",
+   "operation": "partial decryption + DLEQ proof (one authority)",
+   "bytes": 32,
+   "config": "(3,5)",
+   "median_ms": 5.315,
+   "MBps": ""
+  },
+  {
+   "part": "micro",
+   "component": "TDH2 threshold",
+   "operation": "DLEQ share check (one share)",
+   "bytes": 32,
+   "config": "(3,5)",
+   "median_ms": 3.531,
+   "MBps": ""
+  },
+  {
+   "part": "micro",
+   "component": "TDH2 threshold",
+   "operation": "combine 3 shares",
+   "bytes": 32,
+   "config": "(3,5)",
+   "median_ms": 4.211,
+   "MBps": ""
+  },
+  {
+   "part": "micro",
+   "component": "TDH2 threshold",
+   "operation": "TDH2 encrypt (lock K)",
+   "bytes": 32,
+   "config": "(4,7)",
+   "median_ms": 1.727,
+   "MBps": ""
+  },
+  {
+   "part": "micro",
+   "component": "TDH2 threshold",
+   "operation": "TDH2 ciphertext / label check",
+   "bytes": 32,
+   "config": "(4,7)",
+   "median_ms": 2.801,
+   "MBps": ""
+  },
+  {
+   "part": "micro",
+   "component": "TDH2 threshold",
+   "operation": "partial decryption + DLEQ proof (one authority)",
+   "bytes": 32,
+   "config": "(4,7)",
+   "median_ms": 5.307,
+   "MBps": ""
+  },
+  {
+   "part": "micro",
+   "component": "TDH2 threshold",
+   "operation": "DLEQ share check (one share)",
+   "bytes": 32,
+   "config": "(4,7)",
+   "median_ms": 3.492,
+   "MBps": ""
+  },
+  {
+   "part": "micro",
+   "component": "TDH2 threshold",
+   "operation": "combine 4 shares",
+   "bytes": 32,
+   "config": "(4,7)",
+   "median_ms": 5.183,
+   "MBps": ""
+  },
+  {
+   "part": "end_to_end",
+   "bytes": 41100,
+   "config": "(2,3)+(2,3)",
+   "stored_bytes": 61695,
+   "cipher_bytes": 41130,
+   "record_bytes": 842,
+   "storage_overhead": 1.501,
+   "reads": 20,
+   "up_encrypt_ms": 0.049,
+   "up_decision_ms": 0.002,
+   "up_split_lock_ms": 2.213,
+   "up_upload_ms": 49.302,
+   "up_record_ms": 0.23,
+   "up_admit_ms": 13.797,
+   "up_total_ms": 66.199,
+   "rd_t_record_ms": 4.787,
+   "rd_t_shards_ms": 32.077,
+   "rd_t_auth_ms": 49.153,
+   "rd_t_branches_ms": 51.559,
+   "rd_t_decode_ms": 0.011,
+   "rd_t_aes_ms": 0.037,
+   "rd_total_ms": 55.671
+  },
+  {
+   "part": "end_to_end",
+   "bytes": 1000000,
+   "config": "(6,7)+(2,3)",
+   "stored_bytes": 1166704,
+   "cipher_bytes": 1000030,
+   "record_bytes": 1112,
+   "storage_overhead": 1.167,
+   "reads": 20,
+   "up_encrypt_ms": 0.599,
+   "up_decision_ms": 0.003,
+   "up_split_lock_ms": 4.513,
+   "up_upload_ms": 223.819,
+   "up_record_ms": 0.182,
+   "up_admit_ms": 23.958,
+   "up_total_ms": 250.622,
+   "rd_t_record_ms": 5.066,
+   "rd_t_shards_ms": 184.786,
+   "rd_t_auth_ms": 51.694,
+   "rd_t_branches_ms": 189.126,
+   "rd_t_decode_ms": 2.758,
+   "rd_t_aes_ms": 1.638,
+   "rd_total_ms": 196.392
+  },
+  {
+   "part": "end_to_end",
+   "bytes": 6700000,
+   "config": "(6,7)+(2,3)",
+   "stored_bytes": 7816704,
+   "cipher_bytes": 6700030,
+   "record_bytes": 1112,
+   "storage_overhead": 1.167,
+   "reads": 20,
+   "up_encrypt_ms": 3.773,
+   "up_decision_ms": 0.004,
+   "up_split_lock_ms": 24.539,
+   "up_upload_ms": 1095.856,
+   "up_record_ms": 0.174,
+   "up_admit_ms": 13.803,
+   "up_total_ms": 1144.14,
+   "rd_t_record_ms": 2.261,
+   "rd_t_shards_ms": 888.563,
+   "rd_t_auth_ms": 51.085,
+   "rd_t_branches_ms": 894.188,
+   "rd_t_decode_ms": 4.695,
+   "rd_t_aes_ms": 3.659,
+   "rd_total_ms": 900.714
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+# ============================================================
+# docker compose up --build
+#
+#   Node dashboard : http://127.0.0.1:5000
+#   Client UI      : http://127.0.0.1:5050   (profile "default")
+#   Second client  : http://127.0.0.1:5051   (profile "bob")
+#
+# The client services share the testbed's network namespace
+# (network_mode: service:testbed), so the 127.0.0.1 addresses in
+# public.json reach the authorities, issuer and storage endpoints.
+# That is also why every published port is declared on "testbed".
+#
+# Client ports are published to the host's loopback only: the client
+# handles keys and plain files, which must stay on this device.
+# ============================================================
+
+x-app: &app
+  build:
+    context: .
+    args:
+      INSTALL_KUBO: "${INSTALL_KUBO:-false}"
+  image: blockchain-prototype:latest
+  env_file:
+    - path: .env
+      required: false
+  init: true
+
+services:
+  testbed:
+    <<: *app
+    container_name: bcp-testbed
+    command: ["python", "-m", "testbed.launch"]
+    environment:
+      KUBO_BIN: ""                        # ignore a Windows path from .env
+    ports:
+      - "${NODE_PUBLISH:-127.0.0.1}:5000:5000"   # node dashboard
+      - "127.0.0.1:5050:5050"                    # client (default)
+      - "127.0.0.1:5051:5051"                    # client (bob)
+    volumes:
+      - testbed_data:/app/testbed_data
+      - node_data:/app/node_data
+    restart: unless-stopped
+
+  client:
+    <<: *app
+    container_name: bcp-client
+    command: ["python", "client_app.py", "--profile", "default", "--port", "5050"]
+    network_mode: "service:testbed"
+    environment:
+      CLIENT_HOST: "0.0.0.0"
+      KUBO_BIN: ""
+    volumes:
+      - testbed_data:/app/testbed_data:ro
+      - client_data:/app/client_data
+    depends_on:
+      testbed:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
+  client-bob:
+    <<: *app
+    container_name: bcp-client-bob
+    command: ["python", "client_app.py", "--profile", "bob", "--port", "5051"]
+    network_mode: "service:testbed"
+    environment:
+      CLIENT_HOST: "0.0.0.0"
+      KUBO_BIN: ""
+    volumes:
+      - testbed_data:/app/testbed_data:ro
+      - client_data:/app/client_data
+    depends_on:
+      testbed:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+    profiles: ["bob"]
+
+volumes:
+  testbed_data:
+  node_data:
+  client_data:

@@ -1,0 +1,41 @@
+# Secrets — never bake into the image (compose passes .env at run time)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Generated state — the containers make their own in volumes
+testbed_data/
+node_data/
+client_data/
+chain_data/
+local_assets/
+local_assets_backup/
+evaluation/run/
+evaluation/results/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.log
+
+# Python / tooling
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Editors, VCS, docs output
+.git/
+.gitignore
+.idea/
+.vscode/
+docs/*.pdf
+Dockerfile
+docker-compose*.yml
+.dockerignore

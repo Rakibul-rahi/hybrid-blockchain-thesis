@@ -1,0 +1,8 @@
+test,attack,expected,result,detail
+1,Copy E(K) into a record with a different policy and owner,every authority rejects at the label check,PASS,3/3 authorities rejected at check 2 (label / validity proof); node admission HTTP 403
+2,Alter one byte of E(K),validity proof fails,PASS,local validity check: False; 3/3 authorities rejected
+3,Replay a captured request from another machine,replies arrive but cannot be decrypted without the one-time private key,PASS,3 replies arrived; attacker opened 0; the real reader could open 3; swapping in the attacker's one-time key -> 3/3 rejected at check 5 (proof bound to the nonce)
+4,Send a request with an old timestamp,rejected as stale,PASS,3/3 rejected at check 4 (freshness)
+5,One authority returns a wrong partial decryption,its DLEQ proof fails; K is still recovered from the others,PASS,"a1's reply failed its DLEQ check: True; file still recovered from authorities [2, 3] (a1 discarded in this read)"
+6,Corrupt one stored shard,CID mismatch; a hedge request replaces it,PASS,"shard on em1 failed its CID check (1 discarded); replaced, shards used [1], file recovered intact: True"
+7,Alter a record inside a batch,Merkle proof fails against the anchored root,PASS,genuine record proves: True; altered record proves: False; altered batch root matches the chain: False

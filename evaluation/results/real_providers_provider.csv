@@ -1,0 +1,5 @@
+endpoint,file_bytes,shard_bytes,run,put_ms,get_ms,ttfb_ms,ok
+filebase,41100,41100,0,399.13,314.11,307.21,True
+filebase,41100,41100,1,905.32,332.53,328.65,True
+filebase,1000000,1000000,0,544.48,779.3,428.9,True
+filebase,1000000,1000000,1,505.07,448.04,326.12,True

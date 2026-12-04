@@ -1,0 +1,16 @@
+% Standalone test: compiles Chapters 3 and 4 on their own.
+% Upload chapter3.tex, chapter4.tex and the figures/ folder next to it.
+\documentclass[12pt,a4paper]{report}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}                          % align, \binom, \text in Chapter 3
+\usepackage{tikz}                             % Figure 3.1
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}              % load last
+
+\begin{document}
+\setcounter{chapter}{2}   % so these are numbered Chapter 3 and Chapter 4
+\input{chapter3}
+\input{chapter4}
+\end{document}

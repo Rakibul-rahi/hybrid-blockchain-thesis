@@ -1,0 +1,5 @@
+scope,configs,MAPE_kth_pct,spearman_kth,MAPE_avg_pct,spearman_avg
+small,10,26.5,0.22,30.9,0.224
+medium,10,9.9,0.988,13.4,0.782
+large,10,6.3,0.89,9.8,0.964
+all,30,14.2,0.967,18.0,0.962

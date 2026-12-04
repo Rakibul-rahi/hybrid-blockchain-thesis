@@ -1,0 +1,51 @@
+[
+ {
+  "test": 1,
+  "attack": "Copy E(K) into a record with a different policy and owner",
+  "expected": "every authority rejects at the label check",
+  "result": "PASS",
+  "detail": "3/3 authorities rejected at check 2 (label / validity proof); node admission HTTP 403"
+ },
+ {
+  "test": 2,
+  "attack": "Alter one byte of E(K)",
+  "expected": "validity proof fails",
+  "result": "PASS",
+  "detail": "local validity check: False; 3/3 authorities rejected"
+ },
+ {
+  "test": 3,
+  "attack": "Replay a captured request from another machine",
+  "expected": "replies arrive but cannot be decrypted without the one-time private key",
+  "result": "PASS",
+  "detail": "3 replies arrived; attacker opened 0; the real reader could open 3; swapping in the attacker's one-time key -> 3/3 rejected at check 5 (proof bound to the nonce)"
+ },
+ {
+  "test": 4,
+  "attack": "Send a request with an old timestamp",
+  "expected": "rejected as stale",
+  "result": "PASS",
+  "detail": "3/3 rejected at check 4 (freshness)"
+ },
+ {
+  "test": 5,
+  "attack": "One authority returns a wrong partial decryption",
+  "expected": "its DLEQ proof fails; K is still recovered from the others",
+  "result": "PASS",
+  "detail": "a1's reply failed its DLEQ check: True; file still recovered from authorities [2, 3] (a1 discarded in this read)"
+ },
+ {
+  "test": 6,
+  "attack": "Corrupt one stored shard",
+  "expected": "CID mismatch; a hedge request replaces it",
+  "result": "PASS",
+  "detail": "shard on em1 failed its CID check (1 discarded); replaced, shards used [1], file recovered intact: True"
+ },
+ {
+  "test": 7,
+  "attack": "Alter a record inside a batch",
+  "expected": "Merkle proof fails against the anchored root",
+  "result": "PASS",
+  "detail": "genuine record proves: True; altered record proves: False; altered batch root matches the chain: False"
+ }
+]

@@ -1,0 +1,4 @@
+part,exit_code,runtime_s,runtime_h,avg_cpu_util,avg_power_W,energy_kWh,emission_factor_kg_per_kWh,co2_kg,co2_g
+part_a,0,5403.6,1.50101,0.198,24.9,0.037375,0.62,0.023173,23.173
+part_b,0,381.7,0.10602,0.423,36.16,0.003834,0.62,0.002377,2.377
+TOTAL,,5785.3,1.60703,,25.64,0.041209,0.62,0.02555,25.55
